@@ -375,6 +375,34 @@ body{background:radial-gradient(ellipse at 8% 12%,#dce9d9 0,transparent 47%),rad
 @media(max-width:360px){.topbar .date-label{display:none}}
 @media(prefers-reduced-motion:reduce){.reader-touch-panel,.reader-touch-panel.closing{animation:none!important}.reader-article .reader-word.touch-selected{transform:none!important}}
 
+
+/* Detached rating dock and stable add-card sheet. */
+.rating-grid.desktop-ratings.rating-dock{position:fixed;z-index:6;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(100% - 28px),420px);margin:0!important;padding:7px;gap:5px;border-radius:24px;border:1px solid var(--lg-rim);background:var(--glass-bg);box-shadow:inset 0 1px 1px var(--lg-rim),0 12px 32px #203a2525;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);animation:rating-dock-in .23s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rating-dock-in{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+body:has(.rating-dock){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
+.rating-dock .rating[data-rating]{border-radius:17px;min-height:56px!important;box-shadow:inset 0 1px 1px #ffffff40;transition:transform .18s cubic-bezier(.2,.8,.3,1.3),box-shadow .18s ease,filter .18s ease}
+.rating-dock .rating[data-rating]:active{transform:scale(.9)}
+.rating-dock .rating[data-rating].rating-picked{transform:scale(1.05);box-shadow:0 0 0 2px currentColor,inset 0 1px 1px #ffffff60;filter:saturate(1.2)}
+.rating-dock.is-committing .rating:not(.rating-picked){opacity:.55}
+.rating-dock.is-committing{pointer-events:none}
+@media(min-width:650px){.rating-grid.desktop-ratings.rating-dock{width:min(calc(100% - 48px),460px);bottom:calc(88px + env(safe-area-inset-bottom))}}
+.word-add-backdrop{background:rgba(20,38,25,.35);backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:12px;overscroll-behavior:contain}
+.word-add-dialog{width:min(440px,100%);height:min(720px,calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));max-height:none;display:flex;flex-direction:column;overflow:hidden;padding:16px;border-radius:26px;border:1px solid var(--lg-rim);box-shadow:0 18px 60px #14281c35;contain:layout paint}
+.word-add-dialog>.row{flex:none;margin-bottom:10px}
+.word-add-dialog #quickWordForm{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;overflow:hidden}
+.word-add-dialog .add-mode-switch{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--paper);border:1px solid var(--glass-edge);flex:none}
+.add-mode-switch::before{content:"";position:absolute;pointer-events:none;z-index:-1;left:4px;top:4px;bottom:4px;width:calc((100% - 12px)/2);border-radius:14px;background:var(--glass-selected);box-shadow:inset 0 1px 1px var(--lg-rim),0 2px 7px #203a2515;transition:transform .28s cubic-bezier(.2,.8,.3,1.2)}
+.add-mode-switch[data-mode="word"]::before{transform:translateX(calc(100% + 4px))}
+.word-add-dialog .add-mode-switch .btn{min-height:39px;padding:7px 4px;background:transparent!important;border:0!important;color:var(--muted);font-size:13px;border-radius:14px;white-space:nowrap}
+.word-add-dialog .add-mode-switch .btn[aria-pressed="true"]{color:var(--ink)}
+.word-add-dialog .add-mode-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 1px 6px}
+.word-add-dialog .add-mode-body .form-grid{gap:9px}
+.word-add-dialog .field{font-size:16px;min-height:42px;padding:10px}
+.word-add-dialog .label{font-weight:650}
+.word-add-dialog .add-mode-enter{animation:add-mode-enter .18s ease-out both}
+@keyframes add-mode-enter{from{opacity:.4;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){.rating-grid.desktop-ratings.rating-dock,.word-add-dialog .add-mode-enter{animation:none!important}.rating-dock .rating,.add-mode-switch::before{transition:none!important}.rating-dock .rating.rating-picked{transform:none}}
+
 </style>
 </head>
 <body>
@@ -3920,7 +3948,7 @@ function fsrsRatingValue(value){
  return ({again:1,unknown:1,hard:2,vague:2,good:3,known:3,easy:4})[key]||3;
 }
 function fsrsRatingsHTML(actionName){
- return '<div class="rating-grid desktop-ratings">'+[
+ return '<div class="rating-grid desktop-ratings rating-dock" role="group" aria-label="选择记忆熟悉度">'+[
   ['easy','轻松','延长间隔'],['good','良好','智能复习'],
   ['hard','吃力','短期再学'],['again','重来','1分钟后']
  ].map(x=>'<button class="rating" data-action="'+actionName+'" data-rating="'+x[0]+'">'+x[1]+'<small>'+x[2]+'</small></button>').join('')+'</div>';
@@ -5024,23 +5052,27 @@ function openAddWordModal(trigger){
  const backdrop=document.createElement('div');
  backdrop.id='wordAddBackdrop';backdrop.className='word-add-backdrop';
  backdrop.innerHTML='<section class="word-add-dialog" role="dialog" aria-modal="true" aria-labelledby="wordAddTitle"><div class="row"><h2 id="wordAddTitle">添加单词</h2><button type="button" class="btn quiet" data-close-add-word>关闭</button></div><form id="quickWordForm" class="form-grid">'+
-  '<div class="row" style="gap:8px;margin:8px 0"><button class="btn secondary" type="button" data-add-mode="scripture">📜 粘贴经文</button><button class="btn quiet" type="button" data-add-mode="word">📖 添加单词</button></div><div id="scriptureQuickArea" class="form-grid"><label class="label">粘贴圣经软件复制的经文（包含出处）<textarea class="field" id="scripturePaste" rows="5" placeholder="例如：神爱世人，甚至将他的独生子赐给他们…… 约翰福音3:16"></textarea></label><label class="label">经文内容<textarea class="field" id="scriptureText" rows="4"></textarea></label><label class="label">经文出处<input class="field" id="scriptureReference" placeholder="例如：约翰福音3:16"></label><p class="small muted" id="scriptureParseHint">粘贴后自动拆分；保存前可以核对或修改。</p><button class="btn primary" type="button" id="scriptureSave">一键保存为记忆卡</button></div><div id="wordAdvancedArea" style="display:none"><label class="label">输入中文或英文，自动生成单词卡<input class="field" id="quickWordInput" maxlength="80" autocomplete="off" placeholder="例如：克服 / overcome"></label><p class="small muted" id="quickWordStatus">输入后自动翻译、查询音标与例句；请核对后保存。</p><div id="quickWordPreview" style="margin-top:12px"><p class="small muted" style="margin:0 0 10px">自动生成结果会直接显示在下面，可以直接修改：</p><label class="label">英文单词 / 词组 *<input class="field" name="word" maxlength="80" required autocomplete="off"></label>'+
+  '<div class="add-mode-switch" data-mode="scripture" role="group" aria-label="添加类型"><button class="btn" type="button" data-add-mode="scripture">粘贴经文</button><button class="btn" type="button" data-add-mode="word">添加单词</button></div><div class="add-mode-body"><div id="scriptureQuickArea" class="form-grid"><label class="label">粘贴圣经软件复制的经文（包含出处）<textarea class="field" id="scripturePaste" rows="5" placeholder="例如：神爱世人，甚至将他的独生子赐给他们…… 约翰福音3:16"></textarea></label><label class="label">经文内容<textarea class="field" id="scriptureText" rows="4"></textarea></label><label class="label">经文出处<input class="field" id="scriptureReference" placeholder="例如：约翰福音3:16"></label><p class="small muted" id="scriptureParseHint">粘贴后自动拆分；保存前可以核对或修改。</p><button class="btn primary" type="button" id="scriptureSave">一键保存为记忆卡</button></div><div id="wordAdvancedArea" style="display:none"><label class="label">输入中文或英文，自动生成单词卡<input class="field" id="quickWordInput" maxlength="80" autocomplete="off" placeholder="例如：克服 / overcome"></label><p class="small muted" id="quickWordStatus">输入后自动翻译、查询音标与例句；请核对后保存。</p><div id="quickWordPreview" style="margin-top:12px"><p class="small muted" style="margin:0 0 10px">自动生成结果会直接显示在下面，可以直接修改：</p><label class="label">英文单词 / 词组 *<input class="field" name="word" maxlength="80" required autocomplete="off"></label>'+
   '<label class="label">音标<input class="field" name="phonetic" maxlength="80"></label>'+
   '<label class="label">中文释义 *<textarea class="field" name="meaning" maxlength="500" required rows="2"></textarea></label>'+
   '<label class="label">英文例句<textarea class="field" name="en" maxlength="300" rows="2"></textarea></label>'+
   '<label class="label">例句中文翻译<textarea class="field" name="zh" maxlength="300" rows="2"></textarea></label>'+
   '<label class="label">难度等级<select class="field" name="level"><option>初级</option><option>中级</option><option>高级</option></select></label>'+
-  '</div><button type="button" class="btn quiet" id="quickWordGenerate" style="width:100%;margin-top:10px">↻ 重新生成</button><button class="btn primary" type="submit" style="width:100%;margin-top:12px">一键保存单词卡</button></div></form></section>';
+  '</div><button type="button" class="btn quiet" id="quickWordGenerate" style="width:100%;margin-top:10px">↻ 重新生成</button><button class="btn primary" type="submit" style="width:100%;margin-top:12px">一键保存单词卡</button></div></div></form></section>';
  document.body.appendChild(backdrop);
- const dialog=backdrop.querySelector('.word-add-dialog'),origin=trigger?.getBoundingClientRect();
+ const dialog=backdrop.querySelector('.word-add-dialog');
  const motionOK=typeof dialog.animate==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
- const motionFrames=()=>{const r=dialog.getBoundingClientRect(),o=trigger?.isConnected?trigger.getBoundingClientRect():origin;return o&&r.width&&r.height?[{transform:'translate('+(o.left+o.width/2-r.left-r.width/2)+'px,'+(o.top+o.height/2-r.top-r.height/2)+'px) scale(.16)',opacity:0},{transform:'none',opacity:1}]:[{opacity:0,transform:'scale(.96)'},{opacity:1,transform:'none'}]};
- let closing=false;
- function closeDialog(animate=true){if(closing)return;closing=true;document.removeEventListener('keydown',onKey);if(!animate||!motionOK){backdrop.remove();return}dialog.getAnimations?.().forEach(a=>a.cancel());const a=dialog.animate(motionFrames().reverse(),{duration:200,easing:'ease-in',fill:'forwards'});a.finished.then(()=>backdrop.remove(),()=>backdrop.remove());}
- if(motionOK)dialog.animate(motionFrames(),{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});
+ // Small compositor-only movement instead of scaling an entire long form from .16.
+ const motionFrames=[{transform:'translate3d(0,14px,0) scale(.97)',opacity:0},{transform:'translate3d(0,0,0) scale(1)',opacity:1}];
+ let closing=false,opening=null;
+ function closeDialog(animate=true){if(closing)return;closing=true;document.removeEventListener('keydown',onKey);if(!animate||!motionOK){backdrop.remove();return}const current=getComputedStyle(dialog),from={transform:current.transform,opacity:current.opacity};opening?.cancel();backdrop.style.pointerEvents='none';const animation=dialog.animate([from,motionFrames[0]],{duration:150,easing:'ease-in',fill:'forwards'});animation.finished.then(()=>backdrop.remove(),()=>backdrop.remove());}
+ if(motionOK)opening=dialog.animate(motionFrames,{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});
  backdrop.querySelector('[name="level"]').value=state.level;
  const paste=backdrop.querySelector('#scripturePaste'),verse=backdrop.querySelector('#scriptureText'),ref=backdrop.querySelector('#scriptureReference');
- const setMode=mode=>{backdrop.querySelector('#scriptureQuickArea').style.display=mode==='scripture'?'grid':'none';backdrop.querySelector('#wordAdvancedArea').style.display=mode==='word'?'block':'none';backdrop.querySelectorAll('[data-add-mode]').forEach(b=>b.className='btn '+(b.dataset.addMode===mode?'secondary':'quiet'));backdrop.querySelector('#wordAddTitle').textContent=mode==='scripture'?'快速添加经文':'添加单词';backdrop.querySelectorAll('#wordAdvancedArea [required]').forEach(e=>e.disabled=mode!=='word');try{localStorage.setItem('dailyEnglish.addMode',mode)}catch(_){}};
+ const modeSwitch=backdrop.querySelector('.add-mode-switch'),modeBody=backdrop.querySelector('.add-mode-body');
+ let currentMode=null;
+ const setMode=mode=>{mode=mode==='word'?'word':'scripture';if(mode===currentMode)return;const previous=currentMode;currentMode=mode;modeSwitch.dataset.mode=mode;const scripture=backdrop.querySelector('#scriptureQuickArea'),word=backdrop.querySelector('#wordAdvancedArea');scripture.style.display=mode==='scripture'?'grid':'none';word.style.display=mode==='word'?'block':'none';backdrop.querySelectorAll('[data-add-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.addMode===mode)));backdrop.querySelector('#wordAddTitle').textContent='添加记忆卡';word.querySelectorAll('[required]').forEach(e=>e.disabled=mode!=='word');modeBody.scrollTop=0;const next=mode==='word'?word:scripture;if(previous&&motionOK&&typeof next.animate==='function')next.animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'ease-out'});try{localStorage.setItem('dailyEnglish.addMode',mode)}catch(_){}};
+
  setMode(localStorage.getItem('dailyEnglish.addMode')||'scripture');
  paste.addEventListener('input',()=>{const parsed=parsePastedScripture(paste.value);verse.value=parsed.verse;ref.value=parsed.reference;backdrop.querySelector('#scriptureParseHint').textContent=parsed.reference?'已识别出处，请确认内容后保存':'尚未识别到章节，请在出处栏手动填写';});
  backdrop.querySelectorAll('[data-add-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.addMode)));
@@ -5180,7 +5212,7 @@ document.getElementById('nav').addEventListener('click',e=>{let b=e.target.close
 document.getElementById('app').addEventListener('input',e=>{if(e.target.id==='reviewSearch'){state.reviewSearch=e.target.value;const start=e.target.selectionStart;render();const input=document.getElementById('reviewSearch');if(input){input.focus();input.setSelectionRange(start,start)}}});
 document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='bibleLearnBook'){const m=bibleMemoryData();m.book=Number(e.target.value);m.chapter=1;save();render()}else if(e.target.id==='bibleLearnChapter'){bibleMemoryData().chapter=Number(e.target.value);save();render()}});
 document.getElementById('app').addEventListener('change',e=>{if(e.target.id==='audioMode'){if(audioPlayer.playing)audioStop();audioPlayer.mode=e.target.value;audioRender()}else if(e.target.id==='audioGap'){audioPlayer.gap=Number(e.target.value);audioRender()}else if(e.target.id==='audioRate'){audioPlayer.rate=Number(e.target.value);audioRender()}else if(e.target.id==='audioLoop'){audioPlayer.loop=e.target.value==='1';audioRender()}});
-document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(b){action(b);return}if(e.target.closest('.example-tap-word, .example-word-detail'))return;let card=e.target.closest('.minimal-word-card[data-swipe-card]');if(card&&Date.now()>suppressWordCardClickUntil){let w=wordById(card.dataset.swipeId);if(w&&!w.bibleCard)say(w.word)}});
+document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(b){const dock=b.closest('.rating-dock');if(dock){if(dock.classList.contains('is-committing'))return;dock.classList.add('is-committing');b.classList.add('rating-picked');const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:110;if(delay)setTimeout(()=>{if(b.isConnected)action(b)},delay);else action(b);return}action(b);return}if(e.target.closest('.example-tap-word, .example-word-detail'))return;let card=e.target.closest('.minimal-word-card[data-swipe-card]');if(card&&Date.now()>suppressWordCardClickUntil){let w=wordById(card.dataset.swipeId);if(w&&!w.bibleCard)say(w.word)}});
 document.addEventListener('change',e=>{if(e.target?.id==='reinforceL3'){state.reinforce.level3=e.target.checked;save();render();}});
 document.addEventListener('click',e=>{const button=e.target.closest('.example-tap-word');if(button){showExampleWord(button);return}if(!e.target.closest('.example-word-detail')){document.querySelectorAll('.example-word-detail').forEach(x=>x.remove());document.querySelectorAll('.example-tap-word.is-selected').forEach(x=>x.classList.remove('is-selected'))}});
 document.addEventListener('click',e=>{if(!state.bible.readerWord||state.view!=='reader')return;if(e.target.closest('.reader-word-wrap')||e.target.closest('[data-action="reader-word"]'))return;state.bible.readerWord=null;renderPreservingScroll()});
