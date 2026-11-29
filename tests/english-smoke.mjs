@@ -33,54 +33,48 @@ await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, route => route.abort());
 try {
   await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded' });
   await page.locator('#app').waitFor();
-  await page.locator('[data-view="listen"]').click();
-  await page.getByText('听力训练', { exact: true }).waitFor();
-
-  // Blind sentence listening: text remains hidden until the learner requests it.
-  await page.locator('[data-mode="sentence"]').click();
-  await page.locator('[data-action="start"]').click();
-  await page.locator('.listen-audio-trigger').waitFor();
-  assert.equal(await page.locator('.listen-sentence-reveal').count(), 0, 'sentence text must be hidden initially');
-  await page.locator('[data-action="listen-reveal"]').click();
-  await page.locator('.listen-sentence-reveal').waitFor();
-
-  // Shadowing is self-reported practice, tracked separately from quiz accuracy.
-  await page.locator('[data-mode="shadow"]').click();
-  await page.locator('[data-action="start"]').click();
-  await page.locator('[data-action="shadow-done"]').click();
-  await page.getByText(/跟读完成 1 \/ 1 次/).waitFor();
-
-  // Visual recognition explicitly shows spelling; it is not counted as listening.
-  await page.locator('[data-mode="visual"]').click();
-  await page.locator('[data-action="start"]').click();
-  await page.locator('.listen-visual-word').waitFor();
-  assert.ok(await page.locator('.choice').count() >= 2, 'visual recognition must offer meaning choices');
-
-  // Conversation practice has a spoken prompt and multiple response choices.
-  await page.locator('[data-mode="scenario"]').click();
-  await page.locator('[data-action="start"]').click();
-  await page.locator('.listen-audio-trigger').waitFor();
-  assert.equal(await page.locator('.choice').count(), 3, 'scenario practice should show three response choices');
-  await page.locator('.choice').first().click();
-  await page.locator('.listen-answer-panel, .listen-correct-feedback').waitFor();
-
-  // Return to blind word listening and confirm the prompt is audio-first.
-  await page.locator('[data-mode="choice"]').click();
-  await page.locator('[data-action="start"]').click();
-  await page.locator('.listen-audio-trigger').waitFor();
-  assert.equal(await page.locator('.listen-visual-word').count(), 0);
-
-  // Existing audio player and desktop companion entry point must remain present.
-  await page.locator('[data-view="audio"]').click();
-  await page.locator('.audio-player').waitFor();
-  await page.locator('#companionSync').waitFor();
-
-  // Existing built-in reading view must still render.
+  await page.locator('[data-view="learn"]').click();
+  await page.locator('.minimal-word-card').waitFor();
+  await page.locator('[data-action="reveal"]').click();
+  await page.locator('.rating-grid').waitFor();
+  assert.equal(await page.locator('.rating-grid [data-rating]').count(), 4);
+  await page.locator('[data-action="open-add-word"]').click();
+  await page.locator('#wordAddBackdrop').waitFor();
+  await page.locator('[data-add-mode="scripture"]').click();
+  await page.locator('#scriptureText').fill('测试经文：起初神创造天地。');
+  await page.locator('#scriptureReference').fill('创世记1:1');
+  await page.locator('#scriptureSave').click();
+  await page.locator('[data-close-add-word]').click();
+  await page.locator('#wordAddBackdrop').waitFor({state:'detached'});
+  await page.locator('.scripture-static').waitFor();
+  await page.locator('[data-action="reveal"]').click();
+  await page.locator('.rating-grid').waitFor();
+  assert.ok(parseFloat(await page.locator('.scripture-static').evaluate(e=>getComputedStyle(e).fontSize))<=23);
+  await page.locator('[data-action="go-review"]').click();
+  await page.getByRole('heading',{name:'复习中心'}).waitFor();
   await page.locator('[data-view="reader"]').click();
   await page.locator('.reader-article').waitFor();
+  assert.equal(await page.locator('[data-view="reader"]').evaluate(e=>e.classList.contains('active')),true);
+  const coverage=await page.evaluate(()=>{const words=new Set(BUILTIN_REVELATION_WEB.flatMap(v=>v.en.toLowerCase().match(/[a-z]+(?:['’][a-z]+)?/g)||[]));return [...words].filter(w=>readerOfflineMeaning(w)==='本地词库暂未收录')});
+  assert.deepEqual(coverage,[]);
+  const word=page.locator('.reader-word[data-word="Revelation"]').first();
+  await word.hover();
+  await page.locator('.reader-vocab-tip').waitFor();
+  assert.match(await page.locator('.reader-vocab-tip').innerText(),/启示/);
+  await page.locator('#readerChapter').selectOption('22');
+  await page.locator('.reader-article').waitFor();
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('[data-view="learn"]').click();
+  await page.locator('.minimal-word-card').waitFor();
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'mobile page must not overflow horizontally');
+  await page.locator('[data-action="open-add-word"]').click();
+  await page.locator('#wordAddBackdrop').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#wordAddBackdrop').waitFor({state:'detached'});
 
   assert.deepEqual(pageErrors, [], `browser runtime errors: ${pageErrors.join('; ')}`);
-  console.log('English smoke tests passed: syntax, listening modes, shadowing metrics, audio player, companion bridge, and reader.');
+  console.log('English smoke tests passed: syntax, study cards, scripture, review hub, offline reading, mobile navigation, and dialog motion.');
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
