@@ -415,6 +415,50 @@ body:has(.rating-dock){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 @keyframes study-control-enter{from{opacity:0;scale:.96}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:reduce){.study-dock .dock-reveal,.study-dock .rating{animation:none!important;transition:none!important}}
 
+
+/* Liquid Glass 3: persistent morphing controls and coherent study surfaces. */
+:root{--study-glass:rgba(250,253,247,.57);--study-shine:rgba(255,255,255,.88);--study-rim:rgba(116,151,120,.24);--study-depth:rgba(46,80,49,.10);--study-spring:cubic-bezier(.22,1.18,.36,1)}
+:root[data-theme="dark"]{--study-glass:rgba(32,49,38,.72);--study-shine:rgba(185,219,190,.19);--study-rim:rgba(155,194,161,.26);--study-depth:rgba(0,0,0,.26)}
+.shell:has(.study-dock) .topbar{min-height:42px;height:auto;padding:3px 0 5px}
+.shell:has(.study-dock) .topbar .btn.quiet{background:linear-gradient(155deg,var(--study-shine),transparent 65%),var(--study-glass)!important;border:1px solid var(--study-rim);box-shadow:inset 0 1px 1px var(--study-shine),0 3px 9px var(--study-depth)}
+.shell:has(.study-dock) .stat{border-radius:17px;background-color:var(--study-glass)!important;background-image:linear-gradient(150deg,var(--study-shine),transparent 68%);border:1px solid var(--study-rim);box-shadow:inset 0 1px 1px var(--study-shine),0 5px 14px var(--study-depth)}
+.shell:has(.study-dock) .reinforce-banner{background:linear-gradient(var(--study-glass),var(--study-glass)) padding-box,conic-gradient(from var(--edge-angle),var(--study-rim),#bca36e,var(--study-rim),#88b991,var(--study-rim)) border-box;box-shadow:inset 0 1px 1px var(--study-shine),0 4px 12px var(--study-depth)}
+.study-progress-glass{padding:8px 12px;margin:9px 0 10px;border-radius:18px;background:var(--study-glass);border:1px solid var(--study-rim);box-shadow:inset 0 1px 1px var(--study-shine),0 4px 12px var(--study-depth)}
+.study-progress-glass>.row:first-child{margin:0!important}
+.study-progress-glass>.small{font-size:11px;text-align:left!important;margin:4px 0 0!important}
+.study-progress-glass .tag{background:var(--glass-selected);color:var(--ink)}
+.shell:has(.study-dock) .minimal-word-card{border-radius:27px;background-color:var(--study-glass)!important;background-image:linear-gradient(150deg,var(--study-shine),transparent 38%,transparent 78%,var(--study-depth));border:1px solid var(--study-rim);box-shadow:inset 0 1px 2px var(--study-shine),inset 0 -2px 5px var(--study-depth),0 12px 30px var(--study-depth);backdrop-filter:none;-webkit-backdrop-filter:none}
+.shell:has(.study-dock) .minimal-word-card:hover{background-image:radial-gradient(circle 150px at var(--spot-x,50%) var(--spot-y,50%),var(--spot),transparent),linear-gradient(150deg,var(--study-shine),transparent 38%,transparent 78%,var(--study-depth))}
+.shell:has(.study-dock) .minimal-word-card .example{background:var(--study-glass);border:1px solid var(--study-rim);border-radius:15px;box-shadow:inset 0 1px 1px var(--study-shine)}
+.shell:has(.study-dock) .word-add-button,.shell:has(.study-dock) .word-pronounce-btn{background:var(--study-glass);box-shadow:inset 0 1px 1px var(--study-shine),0 3px 8px var(--study-depth)}
+.rating-grid.desktop-ratings.rating-dock.study-dock{display:block!important;height:72px;min-height:72px;padding:7px;isolation:isolate}
+.study-dock .morph-track{position:relative;width:100%;height:56px;isolation:isolate}
+.study-dock .morph-main,.study-dock .morph-segment{position:absolute;top:0;height:56px;left:0;border-radius:17px;pointer-events:none;box-shadow:inset 0 1px 1px var(--study-shine),inset 0 -2px 4px var(--study-depth),0 2px 6px var(--study-depth);border:1px solid var(--study-rim);transition:transform .32s var(--study-spring),opacity .22s ease}
+.study-dock .morph-main{width:100%;background:linear-gradient(145deg,var(--study-shine),transparent 65%),var(--glass-selected);transform:scaleX(1);opacity:1}
+.study-dock .morph-segment{width:calc((100% - 15px)/4);left:calc(var(--slot) * (100% + 5px)/4);transform:translateX(calc(var(--offset) * 100%)) scaleX(.94);opacity:0}
+.study-dock .morph-segment:nth-of-type(2){background:#dff3e5}
+.study-dock .morph-segment:nth-of-type(3){background:#e3eefb}
+.study-dock .morph-segment:nth-of-type(4){background:#fff0d5}
+.study-dock .morph-segment:nth-of-type(5){background:#fbe3e2}
+:root[data-theme="dark"] .study-dock .morph-segment:nth-of-type(2){background:#234b36}
+:root[data-theme="dark"] .study-dock .morph-segment:nth-of-type(3){background:#223e5c}
+:root[data-theme="dark"] .study-dock .morph-segment:nth-of-type(4){background:#534021}
+:root[data-theme="dark"] .study-dock .morph-segment:nth-of-type(5){background:#592f31}
+.study-dock[data-phase="rate"] .morph-main{transform:scaleX(.25);opacity:0}
+.study-dock[data-phase="rate"] .morph-segment{transform:translateX(0) scaleX(1);opacity:1}
+.study-dock .dock-reveal,.study-dock .morph-ratings{position:absolute;inset:0;transition:opacity .18s ease,transform .28s var(--study-spring);animation:none!important}
+.study-dock .dock-reveal{background:transparent!important;border:0;box-shadow:none;color:var(--ink);opacity:1;transform:scale(1);width:100%;height:56px}
+.study-dock .morph-ratings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;opacity:0;transform:scaleX(.72);pointer-events:none}
+.study-dock[data-phase="rate"] .dock-reveal{opacity:0;transform:scaleX(.72);pointer-events:none}
+.study-dock[data-phase="rate"] .morph-ratings{opacity:1;transform:scaleX(1);pointer-events:auto}
+.study-dock .morph-ratings .rating[data-rating]{background:transparent!important;border:0;box-shadow:none;min-height:56px!important;margin:0;animation:none!important}
+.study-dock .morph-ratings .rating.rating-picked{box-shadow:inset 0 0 0 2px currentColor;transform:scale(.94)}
+.study-dock[data-phase="recall"] .morph-ratings{visibility:hidden;transition:opacity .18s ease,transform .28s var(--study-spring),visibility 0s .22s}
+.study-dock[data-phase="rate"] .dock-reveal{visibility:hidden;transition:opacity .18s ease,transform .28s var(--study-spring),visibility 0s .22s}
+.study-dock[data-phase="rate"] .morph-ratings,.study-dock[data-phase="recall"] .dock-reveal{visibility:visible}
+.study-dock.is-committing .morph-ratings{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.study-dock *{transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -3959,12 +4003,28 @@ function fsrsRatingValue(value){
  const key=String(value||'').toLowerCase();
  return ({again:1,unknown:1,hard:2,vague:2,good:3,known:3,easy:4})[key]||3;
 }
-function studyRevealDockHTML(actionName){return '<div class="rating-grid desktop-ratings rating-dock study-dock" role="group" aria-label="记忆操作"><button type="button" class="dock-reveal" data-action="'+actionName+'">查看释义</button></div>'}
-function fsrsRatingsHTML(actionName){
- return '<div class="rating-grid desktop-ratings rating-dock study-dock" role="group" aria-label="选择记忆熟悉度">'+[
-  ['easy','轻松','延长间隔'],['good','良好','智能复习'],
-  ['hard','吃力','短期再学'],['again','重来','1分钟后']
- ].map(x=>'<button class="rating" data-action="'+actionName+'" data-rating="'+x[0]+'">'+x[1]+'<small>'+x[2]+'</small></button>').join('')+'</div>';
+function studyDockHTML(revealAction,rateAction,phase){
+ const labels=[['easy','轻松','延长间隔'],['good','良好','智能复习'],['hard','吃力','短期再学'],['again','重来','1分钟后']];
+ return '<div class="rating-grid desktop-ratings rating-dock study-dock" data-phase="'+phase+'" role="group" aria-label="记忆操作"><div class="morph-track"><div class="morph-main" aria-hidden="true"></div>'+labels.map((_,i)=>'<div class="morph-segment" aria-hidden="true" style="--slot:'+i+';--offset:'+(1.5-i)+'"></div>').join('')+'<button type="button" class="dock-reveal" data-action="'+revealAction+'" '+(phase==='rate'?'disabled tabindex="-1"':'')+'>查看释义</button><div class="morph-ratings">'+labels.map(x=>'<button type="button" class="rating" data-action="'+rateAction+'" data-rating="'+x[0]+'" '+(phase==='recall'?'disabled tabindex="-1"':'')+'>'+x[1]+'<small>'+x[2]+'</small></button>').join('')+'</div></div></div>';
+}
+function studyRevealDockHTML(actionName){const rate={'reveal':'rate','review-reveal':'review-rate','bible-learn-reveal':'bible-learn-rate','auto-review-reveal':'auto-review-rate'}[actionName];return studyDockHTML(actionName,rate,'recall')}
+function fsrsRatingsHTML(actionName){const reveal={'rate':'reveal','review-rate':'review-reveal','bible-learn-rate':'bible-learn-reveal','auto-review-rate':'auto-review-reveal'}[actionName];return studyDockHTML(reveal,actionName,'rate')}
+function setStudyDockPhase(dock,phase){
+ dock.dataset.phase=phase;dock.classList.remove('is-committing');
+ const reveal=dock.querySelector('.dock-reveal');reveal.disabled=phase==='rate';reveal.tabIndex=phase==='rate'?-1:0;
+ dock.querySelectorAll('.rating').forEach(b=>{b.disabled=phase==='recall';b.tabIndex=phase==='recall'?-1:0;b.classList.remove('rating-picked')});
+}
+function updateStudyDock(oldDock,newDock){
+ if(!oldDock||!newDock)return;
+ const oldAction=oldDock.querySelector('.dock-reveal')?.dataset.action,newAction=newDock.querySelector('.dock-reveal')?.dataset.action;
+ if(oldAction!==newAction)return;
+ const phase=newDock.dataset.phase;newDock.replaceWith(oldDock);setStudyDockPhase(oldDock,phase);
+}
+function revealStudyAnswer(w,rateAction){
+ const card=document.querySelector('#app .minimal-word-card'),dock=document.querySelector('#app .study-dock');
+ if(!card||!dock||card.dataset.swipeId!==String(w.id)||dock.dataset.phase!=='recall')return false;
+ if(!card.querySelector('.answer'))card.insertAdjacentHTML('beforeend','<div class="answer"><div class="meaning">'+esc(w.meaning)+'</div>'+wordExampleHTML(w)+morphologyHTML(w)+'</div>');
+ setStudyDockPhase(dock,'rate');return true;
 }
 
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
@@ -4561,7 +4621,7 @@ function cloudPanel(){
  el.addEventListener('click',e=>{if(e.target===el)el.remove()});document.body.appendChild(el)
 }
 function updateHeader(){document.getElementById('dateLabel').textContent=new Date().toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'short'});let learned=Object.keys(state.cards).filter(k=>state.cards[k]&&state.cards[k].seen&&!k.startsWith('bible:')).length;document.getElementById('summaryStats').innerHTML='<div class="stat"><strong>🔥 '+(state.stats.streak||0)+'</strong><span>连续学习天数</span></div><button type="button" class="stat stat-review-entry" data-action="go-review" aria-label="查看累计学习词数与复习中心"><strong>📚 '+learned+'</strong><span>累计学习词数 <span aria-hidden="true">›</span></span></button>';document.querySelector('.shell').classList.toggle('compact-page',state.view!=='learn')}
-function render(){if(state.view==='speak'||state.view==='explore')state.view='learn';if(state.view==='bible'||state.view==='bible-memory'){state.view='learn';state.learnBible=false;}if(state.view==='listen'||state.view==='audio')state.view='review';if(state.view==='mine')state.view='learn';updateHeader();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===state.view||(state.view==='review'&&b.dataset.view==='learn')));let views={learn:learnView,review:reviewView,reader:contextReadingView,reinforce:reinforceView};const app=document.getElementById('app'),oldDock=app.querySelector('.study-dock');if(oldDock)oldDock.remove();(views[state.view]||learnView)(app);const newDock=app.querySelector('.study-dock');if(oldDock&&newDock){oldDock.className=newDock.className;oldDock.setAttribute('aria-label',newDock.getAttribute('aria-label'));oldDock.innerHTML=newDock.innerHTML;newDock.replaceWith(oldDock)}}
+function render(){if(state.view==='speak'||state.view==='explore')state.view='learn';if(state.view==='bible'||state.view==='bible-memory'){state.view='learn';state.learnBible=false;}if(state.view==='listen'||state.view==='audio')state.view='review';if(state.view==='mine')state.view='learn';updateHeader();document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===state.view||(state.view==='review'&&b.dataset.view==='learn')));let views={learn:learnView,review:reviewView,reader:contextReadingView,reinforce:reinforceView};const app=document.getElementById('app'),oldDock=app.querySelector('.study-dock');if(oldDock)oldDock.remove();(views[state.view]||learnView)(app);const newDock=app.querySelector('.study-dock');if(oldDock&&newDock)updateStudyDock(oldDock,newDock)}
 window.getAppState=function(){return state};
  window.getAllWordsCount=function(){return allWords().length};
 window.applyCloudState=function(data){if(!data||typeof data!=='object')return;let fresh=blank();state=Object.assign(fresh,data);state.stats=Object.assign(blank().stats,data.stats||{});state.listenStats=Object.assign(blank().listenStats,data.listenStats||{});state.daily=Object.assign(blank().daily,data.daily||{});state.review=Object.assign(blank().review,data.review||{});state.bible=Object.assign(blank().bible,data.bible||{});state.reinforce=Object.assign(blank().reinforce,data.reinforce||{});state.cards=data.cards&&typeof data.cards==='object'?data.cards:{};Object.keys(state.cards).forEach(k=>{let c=state.cards[k];if(c&&c.struggleCount==null)c.struggleCount=c.rating==='unknown'?1:0;if(c&&c.unknownCount==null)c.unknownCount=c.rating==='unknown'?1:0;if(c&&c.reinforceSuccesses==null)c.reinforceSuccesses=0});Object.values(state.cards).forEach(migrateFsrsCard);state.custom=Array.isArray(data.custom)?data.custom:[];if(!Array.isArray(state.bible.revelationVerses))state.bible.revelationVerses=[];dailyDueBootstrap=false;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}render();showToast('已从云端同步最新学习进度')};
@@ -4597,7 +4657,7 @@ function learnView(app){
  const sourceLabel=entry.kind==='due'?'<div class="small muted" style="text-align:center;margin:6px 0 0">到期复习 · 已自动排在新词之前</div>':(entry.kind==='relearn'?'<div class="small muted" style="text-align:center;margin:6px 0 0">即时重学 · 第 '+entry.attempt+' 次回忆</div>':(w.category==='走遍美国'?'<div class="small muted" style="text-align:center;margin:6px 0 0">走遍美国 · 第 '+w.episode+' 集 · '+esc(w.episodeTitle)+'</div>':''));
  let c=state.cards[w.id]||{};
  const struggleHint=Number(c.struggleCount)>0?'<div class="small muted" style="text-align:center;margin:5px 0 0">记忆困难值：'+Math.min(REINFORCE_THRESHOLD,Number(c.struggleCount))+' / '+REINFORCE_THRESHOLD+'</div>':'';
- let html=reinforceBanner+progress+sourceLabel+struggleHint+'<article class="card word-card minimal-word-card" data-swipe-card data-swipe-enabled="true" data-swipe-animated="true swipe-enter" data-swipe-id="'+esc(w.id)+'" data-swipe-mode="daily"><button class="word-add-button" type="button" aria-label="添加单词" title="添加单词" data-action="open-add-word">＋</button>'+(w.bibleCard?'<div class="word-button scripture-static">'+esc(w.word)+'</div>':'<button class="word-button" data-action="say" data-id="'+esc(w.id)+'">'+wordDisplayHTML(w.word)+'</button><div class="word-phonetic">'+esc(w.phonetic||'暂未提供音标')+'</div><button class="word-pronounce-btn" data-action="say" data-id="'+esc(w.id)+'">🔊 重听发音</button>')+(c.revealed?'<div class="answer"><div class="meaning">'+esc(w.meaning)+'</div>'+wordExampleHTML(w)+morphologyHTML(w)+'</div>':'')+'</article>'+(c.revealed?fsrsRatingsHTML('rate'):studyRevealDockHTML('reveal'));
+ let html=reinforceBanner+'<div class="study-progress-glass">'+progress+sourceLabel+struggleHint+'</div><article class="card word-card minimal-word-card" data-swipe-card data-swipe-enabled="true" data-swipe-animated="true swipe-enter" data-swipe-id="'+esc(w.id)+'" data-swipe-mode="daily"><button class="word-add-button" type="button" aria-label="添加单词" title="添加单词" data-action="open-add-word">＋</button>'+(w.bibleCard?'<div class="word-button scripture-static">'+esc(w.word)+'</div>':'<button class="word-button" data-action="say" data-id="'+esc(w.id)+'">'+wordDisplayHTML(w.word)+'</button><div class="word-phonetic">'+esc(w.phonetic||'暂未提供音标')+'</div><button class="word-pronounce-btn" data-action="say" data-id="'+esc(w.id)+'">🔊 重听发音</button>')+(c.revealed?'<div class="answer"><div class="meaning">'+esc(w.meaning)+'</div>'+wordExampleHTML(w)+morphologyHTML(w)+'</div>':'')+'</article>'+(c.revealed?fsrsRatingsHTML('rate'):studyRevealDockHTML('reveal'));
  app.innerHTML=html;
  if(state.autoPlay&&!w.bibleCard&&!c.autoSpoken){
   const id=w.id,token=entry.token;
@@ -5149,7 +5209,7 @@ else if(a==='cloud-copy'){let el=document.getElementById('savedSyncCode');if(!el
 else if(a==='cloud-disconnect'){if(window.firebaseSync)window.firebaseSync.disconnect().then(()=>{render();showToast('已断开这台设备的同步，云端数据不会删除')});else{localStorage.removeItem('dailyEnglish.sync.v1');render()}}
 else if(a==='say'){let w=wordById(b.dataset.id);if(w&&!w.bibleCard)say(w.word)}
 else if(a==='example'){let w=wordById(b.dataset.id);if(w&&!w.bibleCard)say(w.en||w.word)}
-else if(a==='reveal'){let w=getDaily()[state.daily.index];if(w){if(!w.bibleCard)say(w.word);state.cards[w.id]=Object.assign({},state.cards[w.id]||{},{revealed:true});save();render()}}
+else if(a==='reveal'){let w=getDaily()[state.daily.index];if(w){if(!w.bibleCard)say(w.word);state.cards[w.id]=Object.assign({},state.cards[w.id]||{},{revealed:true});save();if(!revealStudyAnswer(w,'rate'))render()}}
 else if(a==='rate'){let w=getDaily()[state.daily.index];if(w)schedule(w.id,b.dataset.rating,false)}
 else if(a==='skip'){let entry=state.daily.studyQueue&&state.daily.studyQueue[state.daily.index],id=entry&&entry.id;if(id&&entry.kind==='new'){if(!Array.isArray(state.daily.excludedIds))state.daily.excludedIds=[];if(!state.daily.excludedIds.includes(id))state.daily.excludedIds.push(id)}state.daily.index++;save();render()}
 else if(a==='review-stubborn'||a==='start-reinforce'){const ids=getStubbornWords().map(w=>w.id);if(ids.length){state.review={ids,index:0,active:true};state.view='review';save();render()}else showToast('目前没有顽固词')}
@@ -5185,7 +5245,7 @@ else if(a==='bible-memory-direction'){const m=bibleMemoryData();m.reverse=!m.rev
 else if(a==='bible-memory-flip'){bibleMemoryData().flipped=true;save();render()}
 else if(a==='bible-memory-rate')bibleMemoryRate(b.dataset.rating)
 else if(a==='start-review'){state.review={ids:dueWords().map(w=>w.id),index:0,active:true};render()}
-else if(a==='review-reveal'){let id=state.review.ids[state.review.index],w=wordById(id),c=state.cards[id]||{};if(w&&!w.bibleCard)say(w.word);state.cards[id]=Object.assign({},c,{reviewRevealed:true});save();render()}
+else if(a==='review-reveal'){let id=state.review.ids[state.review.index],w=wordById(id),c=state.cards[id]||{};if(w&&!w.bibleCard)say(w.word);state.cards[id]=Object.assign({},c,{reviewRevealed:true});save();if(!revealStudyAnswer(w,'review-rate'))render()}
 else if(a==='review-rate'){let id=state.review.ids[state.review.index];if(id){let c=state.cards[id]||{};schedule(id,b.dataset.rating,true);if(state.cards[id])delete state.cards[id].reviewRevealed;}}
 else if(a==='end-review'){state.review.active=false;save();render()}
 else if(a==='mode'){state.listenMode=b.dataset.mode;question=null;save();render()}
