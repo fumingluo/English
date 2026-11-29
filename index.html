@@ -322,6 +322,25 @@
 .btn:focus-visible,.nav button:focus-visible,.review-hub-tile:focus-visible{outline:2px solid var(--green2);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.nav-inner::before,.nav button b,.nav button{transition:none!important}.minimal-word-card .answer,.rating-grid.motion-reveal,.reinforce-banner,.review-hub-tile[data-highlight="true"]{animation:none!important}}
 
+
+/* Reading typography and word-level microinteractions. */
+.reader-article{padding:clamp(18px,4vw,30px);border-radius:20px}
+.reader-article .reader-verse{font-family:Georgia,"Times New Roman",serif;font-size:clamp(19px,4.8vw,23px);line-height:1.95;letter-spacing:.005em;margin-bottom:20px;overflow-wrap:anywhere}
+.reader-article .reader-verse>.btn{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:11px;line-height:1.4;min-height:30px;padding:5px 8px;vertical-align:middle}
+.reader-article .reader-word-wrap{max-width:100%;z-index:auto}
+.reader-article .reader-word{display:inline-block;max-width:100%;white-space:normal;overflow-wrap:anywhere;font-family:inherit;font-size:inherit;line-height:inherit;border-radius:6px!important;transform:none!important;transition:transform 190ms cubic-bezier(.2,.8,.3,1.25),background-color 160ms ease,box-shadow 160ms ease!important}
+@media(hover:hover) and (pointer:fine){
+.reader-article .reader-word:hover,.reader-article .reader-word:focus-visible{background:rgba(125,168,121,.17)!important;color:var(--green)!important;transform:translateY(-2px) scale(1.07)!important;box-shadow:0 0 0 3px rgba(125,168,121,.17),0 3px 9px rgba(65,105,65,.12)!important;z-index:5}
+:root[data-theme="dark"] .reader-article .reader-word:hover,:root[data-theme="dark"] .reader-article .reader-word:focus-visible{background:rgba(143,195,151,.19)!important;color:#d8f2d9!important;box-shadow:0 0 0 3px rgba(143,195,151,.19),0 3px 9px #0003!important}
+}
+.reader-article .reader-word:focus-visible{outline:2px solid var(--green2)!important;outline-offset:3px}
+.reader-article .reader-word:active{transform:scale(.95)!important}
+.reader-vocab-tip{padding:9px 13px;border-radius:12px;font-size:14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(247,250,245,.96);animation:reader-tip-enter 150ms ease-out both}
+:root[data-theme="dark"] .reader-vocab-tip{background:rgba(38,55,43,.96)}
+@keyframes reader-tip-enter{from{opacity:0}to{opacity:1}}
+@media(max-width:620px){.reader-article{padding:18px 16px}.reader-article .reader-verse{font-size:clamp(18px,4.9vw,21px);line-height:1.95}}
+@media(prefers-reduced-motion:reduce){.reader-article .reader-word,.reader-article .reader-word:hover,.reader-article .reader-word:active,.reader-article .reader-word:focus-visible{transform:none!important;transition:none!important}.reader-vocab-tip{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -5182,7 +5201,7 @@ render();
   const b=e.target.closest('.reader-word[data-action="reader-word"]');
   if(!b||state.view!=='reader')return;
   if(active===b)return;
-  hide();hoverTimer=setTimeout(()=>show(b),550);
+  hide();hoverTimer=setTimeout(()=>show(b),220);
  },true);
  document.addEventListener('mouseout',function(e){
   const b=e.target.closest('.reader-word[data-action="reader-word"]');
