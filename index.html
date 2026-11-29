@@ -341,6 +341,40 @@
 @media(max-width:620px){.reader-article{padding:18px 16px}.reader-article .reader-verse{font-size:clamp(18px,4.9vw,21px);line-height:1.95}}
 @media(prefers-reduced-motion:reduce){.reader-article .reader-word,.reader-article .reader-word:hover,.reader-article .reader-word:active,.reader-article .reader-word:focus-visible{transform:none!important;transition:none!important}.reader-vocab-tip{animation:none!important}}
 
+
+/* Liquid Glass 2: mobile-first surfaces and touch dictionary. */
+:root{--lg-surface:rgba(255,255,252,.69);--lg-rim:rgba(255,255,255,.85);--lg-shadow:0 12px 35px rgba(43,67,43,.075);--lg-press:rgba(103,153,109,.19)}
+:root[data-theme="dark"]{--lg-surface:rgba(34,48,39,.77);--lg-rim:rgba(172,208,177,.17);--lg-shadow:0 12px 35px rgba(0,0,0,.23);--lg-press:rgba(143,195,151,.23)}
+body{background:radial-gradient(ellipse at 8% 12%,#dce9d9 0,transparent 47%),radial-gradient(ellipse at 92% 68%,#e9e5d6 0,transparent 45%),var(--paper);background-attachment:fixed;min-height:100dvh}
+:root[data-theme="dark"] body{background:radial-gradient(ellipse at 8% 12%,#253e2e 0,transparent 48%),radial-gradient(ellipse at 92% 68%,#37352a 0,transparent 43%),var(--paper);background-attachment:fixed}
+.card,.stat,.review-hub-tile{background-color:var(--lg-surface)!important;border:1px solid var(--lg-rim);box-shadow:inset 0 1px 0 var(--lg-rim),var(--lg-shadow)}
+.minimal-word-card{backdrop-filter:blur(16px) saturate(125%);-webkit-backdrop-filter:blur(16px) saturate(125%)}
+.topbar .btn.quiet{min-height:34px;padding:5px 9px;border-radius:99px;background:var(--lg-surface)!important;border:1px solid var(--lg-rim);box-shadow:0 3px 10px #00000008}
+.reinforce-banner{padding:7px 10px;gap:8px;margin:8px 0 10px;flex-direction:row!important;align-items:center!important;font-size:12px;min-height:42px}
+.reinforce-banner>span{min-width:0;flex:1}
+.reinforce-banner .btn{width:auto!important;min-height:32px;padding:6px 10px;font-size:12px;border-radius:99px;white-space:nowrap}
+.nav-inner{background:var(--lg-surface);border-color:var(--lg-rim);box-shadow:inset 0 1px 1px var(--lg-rim),0 12px 32px #203a2525}
+.nav-inner::before{background:linear-gradient(145deg,#ffffff45,transparent 50%),var(--glass-selected);box-shadow:inset 0 1px 2px var(--lg-rim),inset 0 -2px 4px #779b7733,0 3px 10px #25412b18}
+.nav button b svg{display:block;width:22px;height:22px;margin:0 auto;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.nav button:active b{transform:scale(.88)}
+.reader-article{background-color:var(--lg-surface)!important;border:1px solid var(--lg-rim);box-shadow:var(--lg-shadow)}
+.reader-article .reader-word.touch-selected{background:var(--lg-press)!important;box-shadow:0 0 0 3px var(--lg-press)!important;transform:scale(1.06)!important;z-index:5}
+.reader-touch-panel{position:fixed;z-index:9999;box-sizing:border-box;width:min(276px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:12px;border-radius:17px;background:rgba(250,252,247,.96);color:#263b29;border:1px solid #cbdcca;box-shadow:inset 0 1px 0 #fff,0 10px 34px #18361f30;backdrop-filter:blur(20px) saturate(140%);-webkit-backdrop-filter:blur(20px) saturate(140%);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;animation:reader-touch-open .2s cubic-bezier(.2,.8,.3,1.15) both}
+:root[data-theme="dark"] .reader-touch-panel{background:rgba(37,55,43,.97);color:#e9f1e9;border-color:#48614e;box-shadow:inset 0 1px 0 #ffffff18,0 10px 34px #0006}
+.reader-touch-panel .touch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.reader-touch-panel strong{font-size:19px;overflow-wrap:anywhere;min-width:0}
+.reader-touch-panel .touch-meaning{margin:5px 0 10px;overflow-wrap:anywhere}
+.reader-touch-panel .touch-ratings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.reader-touch-panel button{border:1px solid var(--glass-edge);background:transparent;color:inherit;border-radius:9px;min-height:36px;padding:4px;font-size:12px}
+.reader-touch-panel button[aria-pressed="true"]{background:var(--lg-press);border-color:var(--green2);font-weight:700}
+.reader-touch-panel .touch-audio{flex:none;min-width:36px}
+.reader-touch-panel.closing{animation:reader-touch-close .13s ease-in both;pointer-events:none}
+@keyframes reader-touch-open{from{opacity:0;scale:.88}to{opacity:1;scale:1}}
+@keyframes reader-touch-close{from{opacity:1;scale:1}to{opacity:0;scale:.88}}
+@media(max-width:620px){.topbar{gap:6px}.topbar .row{gap:5px!important}.brand{font-size:19px;white-space:nowrap}.date-label{font-size:10px;white-space:nowrap}.stat{padding:7px 10px}.minimal-word-card{margin-top:8px}}
+@media(max-width:360px){.topbar .date-label{display:none}}
+@media(prefers-reduced-motion:reduce){.reader-touch-panel,.reader-touch-panel.closing{animation:none!important}.reader-article .reader-word.touch-selected{transform:none!important}}
+
 </style>
 </head>
 <body>
@@ -350,8 +384,8 @@
  <main id="app" aria-live="polite"></main>
 </div>
 <nav class="nav"><div class="nav-inner" id="nav">
- <button data-view="learn" class="active"><b>📖</b>单词</button>
- <button data-view="reader"><b>📜</b>语境阅读</button>
+ <button data-view="learn" class="active"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2.5-9-1v14c3-1.5 6-1 9 1 3-2 6-2.5 9-1V5c-3-1.5-6-1-9 1zM12 6v14"/></svg></b>单词</button>
+ <button data-view="reader"><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 0 6h-2M6 4a3 3 0 0 0 0 6h2v10h10a3 3 0 0 0 0-6h-2M8 10V7M16 10v7"/></svg></b>语境阅读</button>
 </div></nav>
 <div id="toast" class="toast hidden" role="status"></div>
 <script>
@@ -4058,7 +4092,7 @@ async function showExampleWord(button){
 const REINFORCE_REQUIRED=2,REINFORCE_STEPS=[600000,3600000];
 function isReinforceCandidate(c){return (Number(c?.struggleCount)||0)>=REINFORCE_THRESHOLD&&(Number(c?.reinforceSuccesses)||0)<REINFORCE_REQUIRED}
 function getStubbornWords(){return allWords().filter(w=>!w.bibleCard&&isReinforceCandidate(state.cards[w.id]))}
-function reinforceBannerHTML(){const n=getStubbornWords().length;return n?'<div class="reinforce-banner"><span>顽固词 '+n+' 个 · 已增加重现频率</span><button class="btn secondary" data-action="review-stubborn">主动复习</button></div>':''}
+function reinforceBannerHTML(){const n=getStubbornWords().length;return n?'<div class="reinforce-banner"><span>顽固词强化 · '+n+' 个</span><button class="btn secondary" data-action="review-stubborn">复习 ›</button></div>':''}
 function reinforceMeta(id){const c=state.cards[id]||(state.cards[id]={});if(!c.reinforceQuiz||typeof c.reinforceQuiz!=='object')c.reinforceQuiz={correct:Math.min(REINFORCE_REQUIRED,Number(c.reinforceSuccesses)||0),dueAt:0,attempts:0};return c.reinforceQuiz}
 function reinforceDistance(a,b){const x=String(a.word||'').toLowerCase(),y=String(b.word||'').toLowerCase();let score=0;if(a.category&&a.category===b.category)score+=5;if(a.level&&a.level===b.level)score+=3;const common=x.match(/^[a-z]{3,}/)?.[0]||'';if(common&&y.startsWith(common.slice(0,Math.min(4,common.length))))score+=7;const suffix=x.slice(-3);if(suffix.length===3&&y.endsWith(suffix))score+=3;const ax=x.split(''),by=y.split('');let dist=Array.from({length:by.length+1},(_,i)=>i);for(let i=1;i<=ax.length;i++){let next=[i];for(let j=1;j<=by.length;j++)next[j]=Math.min(next[j-1]+1,dist[j]+1,dist[j-1]+(ax[i-1]===by[j-1]?0:1));dist=next;}score+=Math.max(0,8-dist[by.length]);const am=String(a.meaning||'').split(/[；，、,;\s]/)[0],bm=String(b.meaning||'').split(/[；，、,;\s]/)[0];if(am.length>1&&bm.includes(am))score+=5;return score;}
 function reinforceOptions(w,level){const candidates=allWords().filter(x=>x.id!==w.id&&String(level===1?x.meaning:x.word||'').trim()&&String(x.meaning||'').trim());const sorted=candidates.map(x=>({w:x,score:reinforceDistance(w,x)})).sort((a,b)=>b.score-a.score||String(a.w.id).localeCompare(String(b.w.id)));const chosen=[],seen=new Set([String(level===1?w.meaning:w.word).trim().toLowerCase()]);for(const item of sorted){const val=String(level===1?item.w.meaning:item.w.word).trim().toLowerCase();if(seen.has(val))continue;seen.add(val);chosen.push(item.w);if(chosen.length===3)break;}if(chosen.length<3)return null;return [w,...chosen].map(x=>({id:x.id,label:String(level===1?x.meaning:x.word)})).sort(()=>Math.random()-.5);}
@@ -4929,7 +4963,7 @@ function contextReadingView(app){
  const rows=grouped[chapter]||[];if(!rows.length){app.innerHTML='<div class="card"><p>本章英文内容暂不可用。</p></div>';return}
  const article=rows.map(v=>'<p class="reader-verse reader-verse-english"><button type="button" class="btn quiet small" data-action="reader-verse-play" data-ref="'+esc(v.ref||'')+'" title="播放本节经文">🔊 '+esc(v.ref||'')+'</button> '+readerEnglishTokens(v.en||'',v.ref||'')+'</p>').join('');
  const totalWords=rows.reduce((n,v)=>n+((String(v.en||'').match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g)||[]).length),0),selected=state.bible.readerWord;
- app.innerHTML='<div class="card"><div class="eyebrow">ENGLISH IMMERSION · FULL TEXT</div><div class="row"><div><h2 class="section-title">启示录 · 全英文阅读</h2><p class="section-sub" style="margin:3px 0 0">英文原文 · 悬停查看中文释义</p></div><select id="readerChapter" class="field" aria-label="选择章节">'+Array.from({length:22},(_,i)=>'<option value="'+(i+1)+'" '+(chapter===i+1?'selected':'')+'>Chapter '+(i+1)+'</option>').join('')+'</select></div><div class="row" style="margin:12px 0;gap:8px"><button class="btn primary" data-action="reader-play-chapter">▶ 播放本章 · 同步浮动字幕</button><button class="btn secondary" data-action="reader-stop-chapter">■ 停止</button></div><div class="reader-stats"><span>'+rows.length+' verses</span><span>'+totalWords+' words</span><span>悬停释义 · 点击发音 · 右键熟练度</span></div></div><div class="reader-layout"><article class="reader-article">'+article+'</article></div><p class="small muted" style="padding:0 4px">点击任意单词可查看中文释义并听单词发音；带下划线的文字表示常见短语。中文释义来自内置离线词库，无需联网查询。</p>';
+ app.innerHTML='<div class="card"><div class="eyebrow">ENGLISH IMMERSION · FULL TEXT</div><div class="row"><div><h2 class="section-title">启示录 · 全英文阅读</h2><p class="section-sub" style="margin:3px 0 0">英文原文 · 悬停 / 轻触查看释义</p></div><select id="readerChapter" class="field" aria-label="选择章节">'+Array.from({length:22},(_,i)=>'<option value="'+(i+1)+'" '+(chapter===i+1?'selected':'')+'>Chapter '+(i+1)+'</option>').join('')+'</select></div><div class="row" style="margin:12px 0;gap:8px"><button class="btn primary" data-action="reader-play-chapter">▶ 播放本章 · 同步浮动字幕</button><button class="btn secondary" data-action="reader-stop-chapter">■ 停止</button></div><div class="reader-stats"><span>'+rows.length+' verses</span><span>'+totalWords+' words</span><span>电脑悬停 · 手机轻触 · 离线释义</span></div></div><div class="reader-layout"><article class="reader-article">'+article+'</article></div><p class="small muted" style="padding:0 4px">电脑悬停查看释义，点击发音；手机轻触单词可查看释义、发音和标记熟练度。带下划线的文字表示常见短语。中文释义来自内置离线词库，无需联网查询。</p>';
  const select=document.getElementById('readerChapter');if(select)select.addEventListener('change',e=>{if(audioPlayer.readerPlayback)readerStopChapter();state.bible.readerChapter=Number(e.target.value)||1;state.bible.readerWord=null;save();renderPreservingScroll()});
 }
 function parsePastedScripture(raw){
@@ -5174,64 +5208,28 @@ render();
   if(!frame)frame=requestAnimationFrame(()=>{frame=0;const p=pending;pending=null;if(!p?.card.isConnected)return;const r=p.card.getBoundingClientRect();p.card.style.setProperty('--spot-x',(p.x-r.left)+'px');p.card.style.setProperty('--spot-y',(p.y-r.top)+'px')});
  },{passive:true});
 })();
-/* Reader interactions: hover for meaning, click for audio, right click cycles proficiency.
-   Use a fixed tooltip so edge words never alter layout or trigger scroll jumps. */
+/* Reader interactions: preserve desktop hover, add anchored touch vocabulary panel. */
 (function(){
- let hoverTimer=null,tip=null,active=null;
- const ratings=['unknown','familiar','known','fluent'];
+ let hoverTimer=null,tip=null,active=null,panel=null,touchWord=null,lastPointer='mouse';
+ const ratings=['unknown','familiar','known','fluent'],labels=['陌生','熟悉','掌握','熟练'];
+ const selector='.reader-word[data-action="reader-word"]';
  function hide(){clearTimeout(hoverTimer);hoverTimer=null;if(tip){tip.remove();tip=null}active=null}
- function show(b){
-  if(!b.isConnected||state.view!=='reader')return;
-  hide();active=b;
-  const word=b.dataset.word||b.textContent.trim();
-  const meaning=readerOfflineMeaning(word);
-  tip=document.createElement('div');tip.className='reader-vocab-tip';tip.setAttribute('role','tooltip');
-  tip.textContent=word+' · '+meaning;
-  document.body.appendChild(tip);
-  const currentTip=tip;
-  function position(){if(tip!==currentTip||!b.isConnected)return;
-  const rect=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
-  const left=Math.max(12,Math.min(window.innerWidth-w-12,rect.left+rect.width/2-w/2));
-  const top=rect.top-h-9>=8?rect.top-h-9:Math.min(window.innerHeight-h-8,rect.bottom+9);
-  tip.style.left=left+'px';tip.style.top=Math.max(8,top)+'px';
-  }
-  position();
- }
- document.addEventListener('mouseover',function(e){
-  const b=e.target.closest('.reader-word[data-action="reader-word"]');
-  if(!b||state.view!=='reader')return;
-  if(active===b)return;
-  hide();hoverTimer=setTimeout(()=>show(b),220);
- },true);
- document.addEventListener('mouseout',function(e){
-  const b=e.target.closest('.reader-word[data-action="reader-word"]');
-  if(b&&!b.contains(e.relatedTarget))hide();
- },true);
- document.addEventListener('scroll',hide,true);
- document.addEventListener('click',function(e){
-  const b=e.target.closest('.reader-word[data-action="reader-word"]');
-  if(!b||state.view!=='reader')return;
-  e.preventDefault();e.stopImmediatePropagation();
-  hide();readerSpeak(b.dataset.word,b.dataset.meaning,b.dataset.ref);
- },true);
- document.addEventListener('contextmenu',function(e){
-  const b=e.target.closest('.reader-word[data-action="reader-word"]');
-  if(!b||state.view!=='reader')return;
-  e.preventDefault();e.stopImmediatePropagation();hide();
-  const word=String(b.dataset.word||'').toLowerCase();
-  const levels=state.bible.readerWordLevels||(state.bible.readerWordLevels={});
-  const current=levels[word]||'unknown';
-  const next=ratings[(ratings.indexOf(current)+1)%ratings.length];
-  levels[word]=next;save();
-  document.querySelectorAll('.reader-word[data-word]').forEach(el=>{
-   if(String(el.dataset.word||'').toLowerCase()!==word)return;
-   el.classList.remove('status-unknown','status-unlearned','status-familiar','status-known','status-fluent');
-   el.classList.add('status-'+next);
-  });
-  showToast(['陌生','熟悉','掌握','熟练'][ratings.indexOf(next)]);
- },true);
- window.addEventListener('resize',hide);
+ function closePanel(animate=false){if(touchWord){touchWord.classList.remove('touch-selected');touchWord.removeAttribute('aria-expanded');touchWord=null}if(!panel)return;const old=panel;panel=null;if(animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches){old.classList.add('closing');setTimeout(()=>old.remove(),150)}else old.remove()}
+ function position(b,node){const rect=b.getBoundingClientRect(),w=node.offsetWidth,h=node.offsetHeight;const left=Math.max(12,Math.min(window.innerWidth-w-12,rect.left+rect.width/2-w/2));const above=rect.top-h-9>=8;const top=above?rect.top-h-9:Math.min(window.innerHeight-h-8,rect.bottom+9);node.style.left=left+'px';node.style.top=Math.max(8,top)+'px';node.style.transformOrigin=(Math.max(12,Math.min(w-12,rect.left+rect.width/2-left)))+'px '+(above?'100%':'0%')}
+ function show(b){if(!b.isConnected||state.view!=='reader'||panel)return;hide();active=b;const word=b.dataset.word||b.textContent.trim();tip=document.createElement('div');tip.className='reader-vocab-tip';tip.setAttribute('role','tooltip');tip.textContent=word+' · '+readerOfflineMeaning(word);document.body.appendChild(tip);position(b,tip)}
+ function rate(word,next){const levels=state.bible.readerWordLevels||(state.bible.readerWordLevels={});levels[word]=next;save();document.querySelectorAll('.reader-word[data-word]').forEach(el=>{if(String(el.dataset.word||'').toLowerCase()!==word)return;el.classList.remove('status-unknown','status-unlearned','status-familiar','status-known','status-fluent');el.classList.add('status-'+next)});showToast(labels[ratings.indexOf(next)])}
+ function openPanel(b){hide();if(touchWord===b){closePanel(true);return}closePanel();touchWord=b;b.classList.add('touch-selected');b.setAttribute('aria-expanded','true');const word=b.dataset.word||b.textContent.trim(),key=word.toLowerCase(),meaning=readerOfflineMeaning(word);panel=document.createElement('section');panel.className='reader-touch-panel';panel.setAttribute('role','group');panel.setAttribute('aria-label',word+' 中文释义');const head=document.createElement('div');head.className='touch-head';const strong=document.createElement('strong');strong.textContent=word;const audio=document.createElement('button');audio.type='button';audio.className='touch-audio';audio.textContent='🔊';audio.setAttribute('aria-label','重听发音');audio.addEventListener('click',()=>readerSpeak(word,meaning,b.dataset.ref));head.append(strong,audio);const detail=document.createElement('div');detail.className='touch-meaning';detail.textContent=meaning;const row=document.createElement('div');row.className='touch-ratings';ratings.forEach((r,i)=>{const btn=document.createElement('button');btn.type='button';btn.textContent=labels[i];btn.setAttribute('aria-pressed',String((state.bible.readerWordLevels||{})[key]===r||(!(state.bible.readerWordLevels||{})[key]&&i===0)));btn.addEventListener('click',()=>{rate(key,r);row.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)))});row.appendChild(btn)});panel.append(head,detail,row);document.body.appendChild(panel);position(b,panel);readerSpeak(word,meaning,b.dataset.ref)}
+ document.addEventListener('pointerdown',e=>{lastPointer=e.pointerType||'mouse';if(panel&&!panel.contains(e.target)&&!e.target.closest(selector))closePanel(true)},true);
+ document.addEventListener('mouseover',e=>{if(!matchMedia('(hover:hover) and (pointer:fine)').matches||lastPointer==='touch'||lastPointer==='pen')return;const b=e.target.closest(selector);if(!b||state.view!=='reader'||active===b)return;hide();hoverTimer=setTimeout(()=>show(b),220)},true);
+ document.addEventListener('mouseout',e=>{const b=e.target.closest(selector);if(b&&!b.contains(e.relatedTarget))hide()},true);
+ document.addEventListener('scroll',e=>{hide();if(panel&&!panel.contains(e.target))closePanel()},true);
+ document.addEventListener('click',e=>{const b=e.target.closest(selector);if(!b||state.view!=='reader')return;e.preventDefault();e.stopImmediatePropagation();if(lastPointer==='touch'||lastPointer==='pen'||!matchMedia('(hover:hover) and (pointer:fine)').matches||e.detail===0){openPanel(b);return}hide();closePanel();readerSpeak(b.dataset.word,readerOfflineMeaning(b.dataset.word),b.dataset.ref)},true);
+ document.addEventListener('contextmenu',e=>{const b=e.target.closest(selector);if(!b||state.view!=='reader')return;e.preventDefault();e.stopImmediatePropagation();if(lastPointer==='touch'||lastPointer==='pen')return;hide();const word=String(b.dataset.word||'').toLowerCase(),current=(state.bible.readerWordLevels||{})[word]||'unknown';rate(word,ratings[(ratings.indexOf(current)+1)%ratings.length])},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();closePanel(true)}},true);
+ window.addEventListener('resize',()=>{hide();closePanel()});
+ new MutationObserver(()=>{if(active&&!active.isConnected)hide();if(touchWord&&!touchWord.isConnected)closePanel()}).observe(document.getElementById('app'),{childList:true,subtree:true});
 })();
+
 </script>
 
 <script type="module">
