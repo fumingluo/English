@@ -592,6 +592,25 @@ body:has(.rating-dock){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 .card-manage-row{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-top:1px solid var(--study-rim,#ccd9cc);padding:14px 6px}
 .card-manage-row.danger-text{color:#b54d47}:root[data-theme="dark"] .card-manage-row.danger-text{color:#f6a39c}
 #managedCardForm{display:grid;gap:10px}#managedCardForm label{display:grid;gap:4px;font-size:13px}#managedCardForm textarea{width:100%;font-size:16px;resize:vertical}
+
+/* Focused recall: center the prompt, then morph it into the answer header.
+   Keep touch gestures and the existing rating dock untouched. */
+.minimal-word-card[data-swipe-card] .study-card-scroll{display:flex;flex-direction:column;align-items:stretch;gap:0;padding:32px 20px 20px}
+.minimal-word-card[data-swipe-card] .study-question{flex:0 0 auto;min-height:0;align-content:center;justify-items:center;gap:6px;padding:0;transform-origin:50% 50%}
+.minimal-word-card[data-swipe-card] .study-card-scroll:not(:has(>.answer))>.study-question{flex:1 0 auto;min-height:calc(var(--study-height) - 52px);padding:0 8px 12px}
+.minimal-word-card[data-swipe-card] .study-card-scroll:not(:has(>.answer)) .word-button:not(.scripture-static){font-size:clamp(36px,10vw,56px);min-height:0}
+.minimal-word-card[data-swipe-card] .study-card-scroll:not(:has(>.answer)) .word-button.word-medium{font-size:clamp(30px,8vw,44px)}
+.minimal-word-card[data-swipe-card] .study-card-scroll:not(:has(>.answer)) .word-button.word-long{font-size:clamp(23px,6vw,34px)}
+.minimal-word-card[data-swipe-card] .study-card-scroll:not(:has(>.answer)) .word-button.scripture-static{font-size:clamp(25px,7.2vw,36px)!important;line-height:1.45;min-height:0}
+.minimal-word-card[data-swipe-card] .study-question .word-button{min-height:0}
+.minimal-word-card[data-swipe-card] .study-card-scroll:has(>.answer)>.study-question{padding:5px 8px 14px}
+.minimal-word-card[data-swipe-card] .study-card-scroll:has(>.answer) .word-button:not(.scripture-static){font-size:clamp(25px,7vw,36px);min-height:0}
+.minimal-word-card[data-swipe-card] .study-card-scroll:has(>.answer) .word-button.word-long{font-size:clamp(19px,5vw,27px)}
+.minimal-word-card[data-swipe-card] .study-card-scroll:has(>.answer) .word-button.scripture-static{font-size:clamp(17px,4.4vw,23px)!important;min-height:0}
+.minimal-word-card[data-swipe-card] .study-card-scroll>.answer{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:8px;border-top:1px solid var(--study-rim);padding:16px 0 4px}
+.minimal-word-card[data-swipe-card] .study-card-scroll>.answer .meaning{font-size:clamp(19px,5.2vw,26px);text-align:center;margin:0;line-height:1.55}
+@media(min-width:650px){.minimal-word-card[data-swipe-card] .study-card-scroll{padding:32px 24px 20px}}
+
 </style>
 </head>
 <body>
@@ -4156,7 +4175,17 @@ function updateStudyDock(oldDock,newDock){
 function revealStudyAnswer(w,rateAction){
  const card=document.querySelector('#app .minimal-word-card'),dock=document.querySelector('#app .study-dock');
  if(!card||!dock||card.dataset.swipeId!==String(w.id)||dock.dataset.phase!=='recall')return false;
+ const prompt=card.querySelector('.study-question'),title=prompt?.querySelector('.word-button');
+ const before=prompt?.getBoundingClientRect(),beforeTitle=title?.getBoundingClientRect();
  if(!card.querySelector('.answer'))(card.querySelector('.study-card-scroll')||card).insertAdjacentHTML('beforeend','<div class="answer"><div class="meaning">'+esc(w.meaning)+'</div>'+wordExampleHTML(w)+morphologyHTML(w)+lexicalExtra(w)+'</div>');
+ if(prompt&&title&&before&&beforeTitle&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&typeof prompt.animate==='function'){
+  const after=prompt.getBoundingClientRect(),afterTitle=title.getBoundingClientRect();
+  const dy=before.top+before.height/2-after.top-after.height/2;
+  const scale=Math.min(1.65,Math.max(1,beforeTitle.height/Math.max(1,afterTitle.height)));
+  prompt.animate([{transform:'translateY('+dy+'px) scale('+scale+')'},{transform:'translateY(0) scale(1)'}],{duration:340,easing:'cubic-bezier(.22,.8,.25,1)'});
+  const answer=card.querySelector('.answer');
+  if(answer){answer.style.animation='none';answer.animate([{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'translateY(0)'}],{duration:250,delay:100,fill:'backwards',easing:'ease-out'});}
+ }
  setStudyDockPhase(dock,'rate');return true;
 }
 
