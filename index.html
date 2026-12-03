@@ -5753,16 +5753,11 @@ render();
    if(!part)continue;if(!tokens(part).length){sentence.append(document.createTextNode(part));continue}
    const key=tokens(part).join(' '),btn=document.createElement('button');btn.type='button';btn.className='lu-token';btn.textContent=part;
    const current=()=>state.bible.readerWordLevels?.[key]||(nodes[lookup.get(key)]?.known?'known':'unknown');
-   btn.dataset.rating=current();btn.dataset.known=String(current()!=='unknown');btn.title='右键标记熟练度或加入学习';
-   btn.onpointerenter=e=>{if(e.pointerType==='mouse'&&!tip?.classList.contains('lu-action-tip'))wordTip(btn,key)};btn.onpointerleave=()=>{if(!tip?.classList.contains('lu-action-tip'))hideTip()};btn.onfocus=()=>wordTip(btn,key);btn.onblur=()=>{if(!tip?.classList.contains('lu-action-tip'))hideTip()};
-   let touch=false,long=false,timer=0,x=0,y=0;
-   function cycle(){const next=levels[(levels.indexOf(current())+1)%levels.length];rateGraph(key,next);showToast(part+' · '+labels[levels.indexOf(next)])}
+   btn.dataset.rating=current();btn.dataset.known=String(current()!=='unknown');btn.title='点击发音、查看释义及学习选项';
+   btn.onpointerenter=e=>{if(e.pointerType==='mouse'&&!tip?.classList.contains('lu-action-tip'))wordTip(btn,key)};btn.onpointerleave=()=>{if(!tip?.classList.contains('lu-action-tip'))hideTip()};btn.onfocus=()=>{if(!tip?.classList.contains('lu-action-tip'))wordTip(btn,key)};btn.onblur=()=>{if(!tip?.classList.contains('lu-action-tip'))hideTip()};
    function menu(){hideTip();tip=document.createElement('div');tip.id='luWordTip';tip.className='lu-action-tip';const gloss=document.createElement('div');gloss.textContent=readerOfflineMeaning(key);if(gloss.textContent==='本地词库暂未收录'){gloss.textContent='查询释义中…';readerLookupWord(key).then(m=>{if(gloss.isConnected)gloss.textContent=m})}tip.append(gloss);const row=document.createElement('div');row.className='lu-rate';levels.forEach((value,i)=>{const control=document.createElement('button');control.type='button';control.textContent=labels[i];control.setAttribute('aria-pressed',String(current()===value));control.onclick=()=>{hideTip();rateGraph(key,value)};row.append(control)});tip.append(row);const add=document.createElement('button');add.type='button';add.className='lu-tip-add';add.textContent='＋ 加入学习';add.onclick=()=>queueGrowth({key,word:part,meaning:readerOfflineMeaning(key)==='本地词库暂未收录'?'':readerOfflineMeaning(key),example:route},add);tip.append(add);layer.append(tip);const rect=btn.getBoundingClientRect(),q=tip.getBoundingClientRect();tip.style.left=clamp(rect.left+rect.width/2-q.width/2,8,Math.max(8,width-q.width-8))+'px';tip.style.top=Math.max(8,rect.top-q.height-8)+'px';}
-   btn.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();if(!touch)menu()};
-   btn.onpointerdown=e=>{touch=e.pointerType==='touch'||e.pointerType==='pen';long=false;if(touch){x=e.clientX;y=e.clientY;timer=setTimeout(()=>{long=true;menu()},550)}};
-   btn.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)clearTimeout(timer)};
-   btn.onpointerup=btn.onpointercancel=()=>clearTimeout(timer);
-   btn.onclick=()=>{if(long)return;say(part);wordTip(btn,key,true)};
+   btn.oncontextmenu=e=>{e.preventDefault();e.stopPropagation()};
+   btn.onclick=()=>{menu();say(part)};
    sentence.append(btn);
   }
   translation.textContent=route?.meaning||n.meaning||'';info.hidden=false;fitActive=true;dirty=true;
