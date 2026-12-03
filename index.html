@@ -658,10 +658,20 @@ body.lu-idle #luClose{animation:none;opacity:.45}
 
 body.lu-home .reader-article{background-color:rgba(250,253,247,.84)!important}
 :root[data-theme="dark"] body.lu-home .reader-article{background-color:rgba(32,49,38,.84)!important}
+#luGrowthToggle,#luGrowth{display:none;position:absolute;color:var(--ink);background:var(--study-glass);border:1px solid var(--study-rim);border-radius:22px}
+body.lu-open:not(.lu-idle) #luGrowthToggle{display:block;top:calc(14px + env(safe-area-inset-top));left:16px;padding:12px 16px;font:inherit}
+body.lu-open:not(.lu-idle) #luGrowth:not([hidden]){display:block;top:calc(70px + env(safe-area-inset-top));left:16px;width:min(420px,calc(100% - 32px));max-height:calc(100% - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px;backdrop-filter:blur(20px);box-shadow:0 12px 36px var(--study-depth)}
+#luGrowth header{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+#luGrowth button{color:var(--ink);background:var(--study-glass);border:1px solid var(--study-rim);border-radius:12px;padding:8px 12px;min-height:38px}
+#luGrowth p{font-size:12px;color:var(--muted);line-height:1.5}
+#luGrowthList article{padding:11px 0;border-top:1px solid var(--study-rim);display:grid;gap:5px}
+#luGrowthList article>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#luGrowthList small{color:var(--muted);font-size:12px;line-height:1.5}
+#luGrowthList .lu-example{font-size:13px;text-align:left;line-height:1.5}
 </style>
 </head>
 <body>
-<div id="languageUniverse" aria-label="语言神经网络"><canvas></canvas><button type="button" id="luClose" aria-label="返回学习">返回学习</button><div id="luIdleWord"></div><div id="luInfo" hidden aria-live="polite"><strong></strong><small></small><small></small></div></div><button type="button" id="luEntry" aria-label="探索语言神经网络" title="探索语言神经网络">✧</button>
+<div id="languageUniverse" aria-label="语言神经网络"><canvas></canvas><button type="button" id="luClose" aria-label="返回学习">返回学习</button><div id="luIdleWord"></div><button type="button" id="luGrowthToggle" aria-expanded="false">表达解锁</button><section id="luGrowth" hidden aria-label="优先学习词汇"><header><strong>下一步学什么</strong><button type="button" id="luGrowthClose" aria-label="关闭">×</button></header><p id="luGrowthSummary"></p><div id="luGrowthList"></div></section><div id="luInfo" hidden aria-live="polite"><strong></strong><small></small><small></small></div></div><button type="button" id="luEntry" aria-label="探索语言神经网络" title="探索语言神经网络">✧</button>
 <div class="shell">
  <div class="topbar"><div class="brand">Daily <span>English.</span></div><div class="row" style="gap:8px"><button class="btn quiet header-add-button" type="button" aria-label="添加记忆卡" title="添加单词或经文" data-action="open-add-word"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn quiet" id="themeToggle" data-action="theme-toggle" aria-label="切换外观" title="外观：跟随系统"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none"/></svg></button><button class="btn quiet" data-action="cloud-panel" style="padding:6px 9px;font-size:12px"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a4 4 0 1 1 1-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7H6z"/></svg> 同步</button><div class="date-label" id="dateLabel"></div></div></div>
  <div class="stats-row" id="summaryStats"></div>
@@ -5606,7 +5616,7 @@ render();
  if(!ctx)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),pointers=new Map(),normalize=v=>String(v||'').toLowerCase().replace(/’/g,"'").trim(),tokens=v=>normalize(v).match(/[a-z]+(?:'[a-z]+)?(?:-[a-z]+)*/g)||[];
  let nodes=[],edges=[],routes=[],projected=[],lookup=new Map(),signature='',mode='home',selected=-1,routeIndex=0,hover=-1,lastActivity=performance.now(),lastFrame=0,lastSync=0,angleX=.19,angleY=.28,zoom=1,targetZoom=1,panX=0,panY=0,width=1,height=1,ratio=1,drag=null,pinch=null,frame=0,dirty=true,idleIndex=-1,previousView='',idleStart=0,routeStart=0;
- let lastDataKey='',syncPending=false,lastGesture=0;const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ let lastDataKey='',syncPending=false,lastGesture=0,growth=[],growthKnown=0,growthComplete=0;const growthPanel=document.getElementById('luGrowth'),growthToggle=document.getElementById('luGrowthToggle'),growthList=document.getElementById('luGrowthList');const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function hash(str){let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0}
  function position(key){let h=hash(key),a=(h/4294967296)*Math.PI*2,z=hash(key+'z')/4294967296*2-1,r=Math.cbrt(hash(key+'r')/4294967296),k=Math.sqrt(1-z*z);return {x:Math.cos(a)*k*r,y:Math.sin(a)*k*r,z:z*r}}
  function sync(){
@@ -5628,6 +5638,9 @@ render();
   }
   for(const w of catalog)consider(w.en,w.zh||'','词库例句');for(const row of curated)consider(...row);
   candidates.sort((a,b)=>a.missing.length-b.missing.length||b.hits-a.hits||a.keys.length-b.keys.length);
+  const scores=new Map();growthKnown=knownCount;growthComplete=0;
+  for(const c of candidates){if(!c.missing.length){growthComplete++;continue}for(const key of c.missing){let item=scores.get(key);if(!item){const w=byKey.get(key);item={key,word:w?.word||key,meaning:w?.meaning||READER_OFFLINE_EXTRA[key]||WORD_GLOSSES[key]||'',cardId:w?.id||null,immediate:0,partial:0,score:0,example:c};scores.set(key,item)}if(c.missing.length===1)item.immediate++;else item.partial++;item.score+=c.missing.length===1?4:1/c.missing.length;}}
+  growth=[...scores.values()].sort((a,b)=>b.immediate-a.immediate||b.score-a.score||a.key.localeCompare(b.key));if(!growthPanel.hidden)renderGrowth();
   const quotas=new Map();for(const c of candidates){const ks=[...new Set(c.keys.filter(k=>knownKeys.has(k)))];if(c.missing.length&&ks.every(k=>(quotas.get(k)||0)>=12))continue;let ids=c.keys.map(k=>{let w=byKey.get(k);return add(k,w?.word||k,w?.meaning||READER_OFFLINE_EXTRA[k]||WORD_GLOSSES[k]||'',.16,knownKeys.has(k))});let ri=routes.length;routes.push({...c,ids});for(const i of new Set(ids))nodes[i].routes.push(ri);for(const k of ks)quotas.set(k,(quotas.get(k)||0)+1);for(let j=1;j<ids.length;j++){let x=ids[j-1],y=ids[j];if(x===y)continue;let key=Math.min(x,y)+':'+Math.max(x,y);if(!seenEdges.has(key)){seenEdges.add(key);edges.push([x,y])}}}
   lastDataKey=cheap;signature=cheap;selected=hover=-1;info.hidden=true;const restored=lookup.get(prior);if(restored!==undefined&&mode==='explore'){show(restored,false);let n=nodes[restored],i=n.routes.findIndex(id=>routes[id].sentence===priorRoute);if(i>=0){routeIndex=i;updateInfo()}}
   dirty=true;
@@ -5658,10 +5671,28 @@ render();
   }
   dirty=false;
  }
+ function renderGrowth(){
+  document.getElementById('luGrowthSummary').textContent=growthKnown+' 个已点亮词汇 · '+growthComplete+' 条词汇已覆盖的例句。优先按仅缺此词的句子数排序，其次按其他待完成路径排序。';
+  growthList.replaceChildren();
+  if(!growth.length){growthList.textContent='暂无待补充的表达路径。继续学习后再来探索。';return}
+  for(const item of growth.slice(0,12)){const row=document.createElement('article'),head=document.createElement('div'),word=document.createElement('strong'),button=document.createElement('button'),detail=document.createElement('small'),sample=document.createElement('button');
+   word.textContent=item.word;button.type='button';button.textContent=item.cardId?'优先学习':'加入学习';button.addEventListener('click',()=>queueGrowth(item));head.append(word,button);detail.textContent=(item.meaning?item.meaning+' · ':'')+'直接解锁 '+item.immediate+' 句 · 参与其他 '+item.partial+' 条路径';sample.type='button';sample.className='lu-example';sample.textContent=item.example.sentence;sample.addEventListener('click',()=>{let id=lookup.get(item.key);let ri=routes.findIndex(r=>r.sentence===item.example.sentence);if(ri<0){const ids=item.example.keys.map(key=>lookup.get(key));if(ids.some(i=>i===undefined)){showToast('此例句暂未加入可视图谱');return}ri=routes.length;routes.push({...item.example,ids});for(const i of new Set(ids))nodes[i].routes.push(ri)}if(id===undefined)return;setGrowth(false);show(id,false);const index=nodes[id].routes.indexOf(ri);if(index>=0){routeIndex=index;updateInfo();routeStart=performance.now()}});row.append(head,detail,sample);growthList.append(row)}
+ }
+ function setGrowth(open){growthPanel.hidden=!open;growthToggle.setAttribute('aria-expanded',String(open));if(open)renderGrowth()}
+ growthToggle.addEventListener('click',()=>setGrowth(growthPanel.hidden));document.getElementById('luGrowthClose').addEventListener('click',()=>setGrowth(false));
+ function queueGrowth(item){
+  if(!item.meaning&&!item.cardId){showToast('该词缺少可靠中文释义，请先通过添加单词补充');return}
+  getDaily();let id=item.cardId;
+  if(!id){id='neural-'+Date.now()+'-'+hash(item.key).toString(36);state.custom.push({id,word:item.word,meaning:item.meaning,phonetic:'',en:item.example.sentence,zh:item.example.meaning||'',level:state.level,category:'表达解锁',isCustom:true})}
+  const daily=state.daily,at=Math.max(0,Number(daily.index)||0),queue=daily.studyQueue;
+  const existing=queue.findIndex((e,i)=>i>=at&&e.id===id&&e.kind==='new');
+  if(existing>=0){const entry=queue.splice(existing,1)[0];queue.splice(at,0,entry)}else if(!queue.slice(at).some(e=>e.id===id)){queue.splice(at,0,makeNewStudyEntry(id));if(!daily.ids.includes(id))daily.ids.push(id);daily.newTotal=daily.ids.length}
+  save();setGrowth(false);setMode('home');state.view='learn';render();showToast('已安排优先学习：'+item.word)
+ }
  function updateInfo(){let n=nodes[selected],route=routes[n.routes[routeIndex]],children=info.children;children[0].textContent=route?route.sentence:n.word;children[1].textContent=route?(route.meaning||''):(n.meaning||'');children[2].textContent=route?(route.missing.length?'待补充 '+route.missing.length+' 个词：'+route.missing.join(' · '):'词汇已覆盖 · '+route.tag)+' ｜ 路径 '+(routeIndex+1)+' / '+n.routes.length:'暂无相关例句';info.hidden=false;dirty=true}
  function show(id,advance){selected=id;hover=-1;routeStart=performance.now();if(id<0||!nodes[id]){info.hidden=true;dirty=true;return}let n=nodes[id];routeIndex=advance&&n.routes.length?(routeIndex+1)%n.routes.length:0;updateInfo()}
  function pick(e){let best=-1,d=22*22;for(let i=0;i<projected.length;i++){if(!nodes[i].known&&!(selected>=0&&routes[nodes[selected].routes[routeIndex]]?.ids.includes(i)))continue;let p=projected[i],v=(p.x-e.clientX)**2+(p.y-e.clientY)**2;if(v<d){d=v;best=i}}return best}
- function setMode(next){mode=next;document.body.classList.toggle('lu-open',next!=='home');document.body.classList.toggle('lu-idle',next==='idle');document.body.classList.toggle('lu-home',(['learn','reader'].includes(state.view))&&next==='home');entry.hidden=next!=='home';for(const el of [document.querySelector('.shell'),document.querySelector('.nav')]){if(el){el.inert=next!=='home';el.setAttribute('aria-hidden',next!=='home'?'true':'false')}}layer.setAttribute('aria-hidden',next==='home'?'true':'false');close.tabIndex=next==='home'?-1:0;show(-1,false);pointers.clear();drag=pinch=null;lastActivity=performance.now();if(next==='idle'){idleStart=lastActivity;idleIndex=-1;idleWord.textContent=''}else if(next==='home'){targetZoom=1;panX=panY=0}dirty=true}
+ function setMode(next){setGrowth(false);mode=next;document.body.classList.toggle('lu-open',next!=='home');document.body.classList.toggle('lu-idle',next==='idle');document.body.classList.toggle('lu-home',(['learn','reader'].includes(state.view))&&next==='home');entry.hidden=next!=='home';for(const el of [document.querySelector('.shell'),document.querySelector('.nav')]){if(el){el.inert=next!=='home';el.setAttribute('aria-hidden',next!=='home'?'true':'false')}}layer.setAttribute('aria-hidden',next==='home'?'true':'false');close.tabIndex=next==='home'?-1:0;show(-1,false);pointers.clear();drag=pinch=null;lastActivity=performance.now();if(next==='idle'){idleStart=lastActivity;idleIndex=-1;idleWord.textContent=''}else if(next==='home'){targetZoom=1;panX=panY=0}dirty=true}
  function activity(e){lastActivity=performance.now();if(e.type==='pointerdown'||e.type==='keydown'||e.type==='touchstart')lastGesture=lastActivity;if(mode==='idle'){if(e.type==='pointerdown'||e.type==='keydown'||e.type==='wheel'||e.type==='touchstart'){e.preventDefault();e.stopImmediatePropagation();setMode('home')}else if(e.type==='pointermove'&&e.pointerType==='mouse'){setMode('home')}}}
  for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'])document.addEventListener(type,activity,{capture:true,passive:false});
  entry.addEventListener('click',()=>setMode('explore'));canvas.addEventListener('click',()=>{if(mode==='home'&&(['learn','reader'].includes(state.view)))setMode('explore')});close.addEventListener('click',()=>setMode('home'));
