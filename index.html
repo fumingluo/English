@@ -611,9 +611,28 @@ body:has(.rating-dock){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 .minimal-word-card[data-swipe-card] .study-card-scroll>.answer .meaning{font-size:clamp(19px,5.2vw,26px);text-align:center;margin:0;line-height:1.55}
 @media(min-width:650px){.minimal-word-card[data-swipe-card] .study-card-scroll{padding:32px 24px 20px}}
 
+
+/* Language universe: isolated background and immersive idle mode. */
+#languageUniverse{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .7s ease;background:radial-gradient(ellipse at 50% 45%,rgba(114,172,132,.12),transparent 75%)}
+body.lu-home #languageUniverse,body.lu-open #languageUniverse{opacity:1}
+#languageUniverse canvas{width:100%;height:100%;display:block}
+body.lu-home .shell{position:relative;z-index:1}
+body.lu-home .shell:has(.study-dock) .minimal-word-card{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}
+body.lu-home #luEntry{display:block}
+#luEntry{display:none;position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;border:1px solid var(--study-rim);border-radius:50%;width:44px;height:44px;background:var(--study-glass);color:var(--green2);backdrop-filter:blur(12px);font-size:21px}
+body.lu-open #languageUniverse{z-index:1000;pointer-events:auto;background:radial-gradient(ellipse at 50% 45%,#36594e,#203c37 55%,#112622);touch-action:none}
+body.lu-open #languageUniverse canvas{touch-action:none;cursor:grab}
+#luClose,#luInfo,#luIdleWord{display:none;position:absolute;color:#eaf9ec}
+body.lu-open #luClose{display:block;top:calc(14px + env(safe-area-inset-top));right:16px;border:1px solid #ffffff40;border-radius:24px;background:#ffffff15;padding:12px 16px;font:inherit}
+body.lu-open #luInfo:not([hidden]){display:block;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,580px);padding:16px;border:1px solid #ffffff30;border-radius:20px;background:#18372ed9;backdrop-filter:blur(16px);pointer-events:none;text-align:center}
+#luInfo strong{display:block;font-size:20px}#luInfo small{display:block;margin-top:6px;color:#b9dac5}
+body.lu-idle #luIdleWord{display:block;left:8%;right:8%;top:48%;text-align:center;font-size:clamp(32px,7vw,76px);font-weight:600;pointer-events:none;will-change:transform,opacity;text-shadow:0 0 24px #183b2a}
+body.lu-idle #luClose{opacity:.45}body.lu-idle #luInfo{display:none!important}
+@media(prefers-reduced-motion:reduce){#languageUniverse{transition:none}}
 </style>
 </head>
 <body>
+<div id="languageUniverse" aria-label="语言神经网络"><canvas></canvas><button type="button" id="luClose" aria-label="返回学习">返回学习</button><div id="luIdleWord"></div><div id="luInfo" hidden aria-live="polite"><strong></strong><small></small><small></small></div></div><button type="button" id="luEntry" aria-label="探索语言神经网络" title="探索语言神经网络">✧</button>
 <div class="shell">
  <div class="topbar"><div class="brand">Daily <span>English.</span></div><div class="row" style="gap:8px"><button class="btn quiet header-add-button" type="button" aria-label="添加记忆卡" title="添加单词或经文" data-action="open-add-word"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="btn quiet" id="themeToggle" data-action="theme-toggle" aria-label="切换外观" title="外观：跟随系统"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M12 3a9 9 0 0 1 0 18" fill="currentColor" stroke="none"/></svg></button><button class="btn quiet" data-action="cloud-panel" style="padding:6px 9px;font-size:12px"><svg class="ui-line-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18a4 4 0 1 1 1-8 6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7H6z"/></svg> 同步</button><div class="date-label" id="dateLabel"></div></div></div>
  <div class="stats-row" id="summaryStats"></div>
@@ -5549,6 +5568,66 @@ render();
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){hide();closePanel(true)}},true);
  window.addEventListener('resize',()=>{hide();closePanel()});
  new MutationObserver(()=>{if(active&&!active.isConnected)hide();if(touchWord&&!touchWord.isConnected)closePanel()}).observe(document.getElementById('app'),{childList:true,subtree:true});
+})();
+
+
+/* Isolated, read-only projection of learned English cards. */
+(function languageUniverse(){
+ const layer=document.getElementById('languageUniverse'),canvas=layer.querySelector('canvas'),ctx=canvas.getContext('2d'),info=document.getElementById('luInfo'),idleWord=document.getElementById('luIdleWord'),entry=document.getElementById('luEntry'),close=document.getElementById('luClose');
+ if(!ctx)return;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),pointers=new Map(),normalize=v=>String(v||'').toLowerCase().replace(/’/g,"'").trim(),tokens=v=>normalize(v).match(/[a-z]+(?:'[a-z]+)?(?:-[a-z]+)*/g)||[];
+ let nodes=[],edges=[],routes=[],projected=[],lookup=new Map(),signature='',mode='home',selected=-1,routeIndex=0,hover=-1,lastActivity=performance.now(),lastFrame=0,lastSync=0,angleX=.19,angleY=.28,zoom=1,targetZoom=1,panX=0,panY=0,width=1,height=1,ratio=1,drag=null,pinch=null,frame=0,dirty=true,idleIndex=-1,previousView='',idleStart=0,routeStart=0;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ function hash(str){let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0}
+ function position(key){let h=hash(key),a=(h/4294967296)*Math.PI*2,z=hash(key+'z')/4294967296*2-1,r=Math.cbrt(hash(key+'r')/4294967296),k=Math.sqrt(1-z*z);return {x:Math.cos(a)*k*r,y:Math.sin(a)*k*r,z:z*r}}
+ function sync(){
+  const learned=new Set(state.stats.unique||[]),words=allWords().filter(w=>!w.bibleCard&&(state.cards[w.id]?.seen||learned.has(w.id))&&tokens(w.word).length);
+  const next=words.map(w=>w.id+':'+w.word+':'+w.en+':'+(state.cards[w.id]?.rating||'')+':'+(state.cards[w.id]?.stability||'')).join('|');
+  if(next===signature)return;signature=next;nodes=[];edges=[];routes=[];lookup=new Map();selected=hover=-1;info.hidden=true;
+  for(const w of words){let key=tokens(w.word).join(' ');if(!key||lookup.has(key))continue;const card=state.cards[w.id]||{};lookup.set(key,nodes.length);nodes.push({...position(key),key,word:w.word,meaning:w.meaning||'',brightness:clamp(.42+Math.log1p(Number(card.stability)||0)*.12,.42,1),routes:[]});}
+  const maxPhrase=Math.min(12,Math.max(1,...nodes.map(n=>n.key.split(' ').length))),seenRoutes=new Set(),seenEdges=new Set();
+  for(const w of words){const sentence=String(w.en||'').trim(),parts=tokens(sentence);if(!parts.length||parts.length>45)continue;let ids=[],complete=true;
+   for(let i=0;i<parts.length;){let found=-1,used=0;for(let k=Math.min(maxPhrase,parts.length-i);k>=1;k--){let id=lookup.get(parts.slice(i,i+k).join(' '));if(id!==undefined){found=id;used=k;break}}if(found<0){complete=false;ids.push(-1);i++}else{ids.push(found);i+=used}}
+   for(let i=1;i<ids.length;i++){let a=ids[i-1],b=ids[i];if(a<0||b<0||a===b)continue;let key=Math.min(a,b)+':'+Math.max(a,b);if(!seenEdges.has(key)){seenEdges.add(key);edges.push([a,b])}}
+   let key=normalize(sentence);if(complete&&ids.length>1&&!seenRoutes.has(key)){seenRoutes.add(key);let id=routes.length;routes.push({ids,sentence,meaning:w.zh||''});for(const i of new Set(ids))nodes[i].routes.push(id)}
+  }
+  dirty=true;
+ }
+ function resize(){width=layer.clientWidth||innerWidth;height=layer.clientHeight||innerHeight;ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);ctx.setTransform(ratio,0,0,ratio,0,0);dirty=true}
+ function project(n,cy,sy,cx,sx,unit){let x=n.x*cy+n.z*sy,z=-n.x*sy+n.z*cy,y=n.y*cx-z*sx;z=n.y*sx+z*cx;let scale=3.3/(3.3-z);return {x:width*.5+panX+x*unit*scale,y:height*.5+panY+y*unit*scale,z,scale}}
+ function line(a,b){ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y)}
+ function draw(t){
+  ctx.clearRect(0,0,width,height);let home=mode==='home',dark=document.documentElement.dataset.theme==='dark',bright=dark||!home,focus=selected>=0?selected:hover,route=selected>=0&&nodes[selected]?.routes.length?routes[nodes[selected].routes[routeIndex]]:null;
+  let spread=.27+.33*Math.min(1,Math.log1p(nodes.length)/Math.log(1501)),unit=Math.hypot(width,height)*spread*zoom,cy=Math.cos(angleY),sy=Math.sin(angleY),cx=Math.cos(angleX),sx=Math.sin(angleX);projected=nodes.map(n=>project(n,cy,sy,cx,sx,unit));
+  let radius=clamp(34/Math.sqrt(Math.max(1,nodes.length)),.55,3.4)*Math.min(2.6,Math.pow(zoom,.26));
+  const visible=p=>p&&p.x>-25&&p.x<width+25&&p.y>-25&&p.y<height+25;
+  ctx.beginPath();for(const [i,j] of edges){let a=projected[i],b=projected[j];if(visible(a)||visible(b))line(a,b)}ctx.lineWidth=.65;ctx.strokeStyle=bright?'rgba(161,229,187,.19)':'rgba(85,150,107,.20)';ctx.stroke();
+  for(let k=0;k<4;k++){ctx.beginPath();for(let i=0;i<nodes.length;i++){let p=projected[i],n=nodes[i];if(!visible(p)||Math.min(3,Math.floor((p.z+1)*2))!==k)continue;let r=radius*p.scale*(.65+.35*n.brightness);ctx.moveTo(p.x+r,p.y);ctx.arc(p.x,p.y,r,0,Math.PI*2)}ctx.fillStyle=bright?'rgba(185,247,205,'+(.22+k*.17)+')':'rgba(72,151,102,'+(.18+k*.13)+')';ctx.fill()}
+  if(focus>=0&&projected[focus]&&mode==='explore'){
+   let ids=route?route.ids:[focus],elapsed=reduced.matches?99999:t-routeStart;ctx.strokeStyle='#d6ffda';ctx.lineWidth=1.5;ctx.beginPath();if(route)for(let i=1;i<ids.length;i++){let a=projected[ids[i-1]],b=projected[ids[i]],f=clamp((elapsed-(i-1)*110)/240,0,1);if(f>0)line(a,{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f})}ctx.stroke();
+   let boxes=[];for(let j=0;j<ids.length;j++){if(route&&elapsed<j*100)continue;let id=ids[j],p=projected[id];if(!visible(p)||ids.indexOf(id)!==j)continue;ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,6.283);ctx.fillStyle='#effff0';ctx.fill();let label=nodes[id].word;ctx.font='600 13px system-ui';let tw=Math.min(width-12,ctx.measureText(label).width+14),best=null,score=Infinity;for(let k=0;k<12;k++){let a=k*2.4,rad=22+Math.floor(k/4)*25,x=clamp(p.x+Math.cos(a)*rad-tw/2,6,width-tw-6),y=clamp(p.y+Math.sin(a)*rad-11,65,height-105),v=boxes.reduce((sum,b)=>sum+Math.max(0,Math.min(x+tw,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+23,b.y+23)-Math.max(y,b.y)),0)+rad*.03;if(v<score){score=v;best={x,y,w:tw}}}boxes.push(best);ctx.beginPath();line(p,{x:best.x+tw/2,y:best.y+11});ctx.strokeStyle='#bde5ca';ctx.lineWidth=.6;ctx.stroke();ctx.fillStyle='#e5f5e7';ctx.fillRect(best.x,best.y,tw,23);ctx.fillStyle='#234334';ctx.fillText(label,best.x+7,best.y+16,tw-14)}
+  }
+  if(mode==='idle'&&nodes.length){let cycle=(t-idleStart)/4800,index=Math.floor(cycle)%nodes.length,f=cycle-Math.floor(cycle);if(index!==idleIndex){idleIndex=index;idleWord.textContent=nodes[(index*17)%nodes.length].word}let a=reduced.matches?1:Math.pow(Math.sin(Math.PI*f),1.4);idleWord.style.opacity=String(a);idleWord.style.transform='scale('+(reduced.matches?1:.88+.24*a)+') translateY('+((.5-f)*16)+'px)'}
+  dirty=false;
+ }
+ function show(id,advance){selected=id;hover=-1;routeStart=performance.now();if(id<0||!nodes[id]){info.hidden=true;dirty=true;return}let n=nodes[id];routeIndex=advance&&n.routes.length?(routeIndex+1)%n.routes.length:0;let route=routes[n.routes[routeIndex]],children=info.children;children[0].textContent=route?route.sentence:n.word;children[1].textContent=route?(route.meaning||'词汇覆盖表达 · 尚未验证口语能力'):n.meaning;children[2].textContent=route?'表达路径 '+(routeIndex+1)+' / '+n.routes.length+' · 再次点击切换':'尚无全部词汇已学习的例句';info.hidden=false;dirty=true}
+ function pick(e){let best=-1,d=22*22;for(let i=0;i<projected.length;i++){let p=projected[i],v=(p.x-e.clientX)**2+(p.y-e.clientY)**2;if(v<d){d=v;best=i}}return best}
+ function setMode(next){mode=next;document.body.classList.toggle('lu-open',next!=='home');document.body.classList.toggle('lu-idle',next==='idle');document.body.classList.toggle('lu-home',state.view==='learn'&&next==='home');entry.hidden=next!=='home';layer.setAttribute('aria-hidden',next==='home'?'true':'false');close.tabIndex=next==='home'?-1:0;show(-1,false);pointers.clear();drag=pinch=null;lastActivity=performance.now();if(next==='idle'){idleStart=lastActivity;idleIndex=-1;idleWord.textContent='';targetZoom=1;panX=panY=0}else if(next==='home'){targetZoom=zoom=1;panX=panY=0}dirty=true}
+ function activity(e){lastActivity=performance.now();if(mode==='idle'){if(e.type==='pointerdown'||e.type==='keydown'||e.type==='wheel'||e.type==='touchstart'){e.preventDefault();e.stopImmediatePropagation();setMode('home')}else if(e.type==='pointermove'&&e.pointerType==='mouse'){setMode('home')}}}
+ for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'])document.addEventListener(type,activity,{capture:true,passive:false});
+ entry.addEventListener('click',()=>setMode('explore'));close.addEventListener('click',()=>setMode('home'));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='home'){e.preventDefault();setMode('home')}});
+ canvas.addEventListener('wheel',e=>{if(mode!=='explore')return;e.preventDefault();let old=targetZoom;targetZoom=clamp(old*Math.exp(-e.deltaY*(e.deltaMode===1?.035:.0015)),.12,4096);let q=targetZoom/old;panX=(panX+width/2-e.clientX)*q+e.clientX-width/2;panY=(panY+height/2-e.clientY)*q+e.clientY-height/2;dirty=true},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(mode!=='explore')return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)drag={x:e.clientX,y:e.clientY,moved:false};else if(pointers.size===2){let [a,b]=pointers.values();pinch={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(drag)drag.moved=true}});
+ canvas.addEventListener('pointermove',e=>{if(mode!=='explore')return;if(!pointers.has(e.pointerId)){if(e.pointerType==='mouse'){hover=pick(e);dirty=true}return}pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===2&&pinch){let [a,b]=pointers.values(),d=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x=(a.x+b.x)/2,y=(a.y+b.y)/2,old=targetZoom;targetZoom=clamp(old*d/pinch.distance,.12,4096);let q=targetZoom/old;panX=(panX+width/2-pinch.x)*q+x-width/2;panY=(panY+height/2-pinch.y)*q+y-height/2;pinch={distance:d,x,y}}else if(pointers.size===1&&drag){let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.moved||Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;angleY+=dx*.006;angleX+=dy*.006;drag.x=e.clientX;drag.y=e.clientY}}dirty=true});
+ function end(e,cancel){let wasPinch=!!pinch;pointers.delete(e.pointerId);if(!cancel&&!wasPinch&&drag&&!drag.moved&&pointers.size===0){let id=pick(e);show(id,id===selected)}if(pointers.size<2)pinch=null;if(pointers.size===1){let a=pointers.values().next().value;drag={...a,moved:true}}else drag=null}
+ canvas.addEventListener('pointerup',e=>end(e,false));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('pointerleave',()=>{hover=-1;dirty=true});
+ canvas.addEventListener('dblclick',()=>{targetZoom=1;panX=panY=0;dirty=true});
+ function loop(t){frame=0;if(document.hidden)return;let dt=Math.min(40,t-(lastFrame||t));lastFrame=t;if(t-lastSync>1400){lastSync=t;try{sync()}catch(e){console.warn('Language universe data:',e)}if(previousView!==state.view){previousView=state.view;if(mode!=='home')setMode('home');else document.body.classList.toggle('lu-home',state.view==='learn')}if(mode==='home'&&state.view==='learn'&&nodes.length&&t-lastActivity>90000&&!document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[contenteditable]:focus'))setMode('idle')}
+  if(mode!=='home'||state.view==='learn'){if(!reduced.matches&&!drag&&(mode==='idle'||mode==='home'||(mode==='explore'&&selected<0&&hover<0))){angleY+=dt*(mode==='idle'?.000095:.000045);dirty=true}let diff=Math.log(targetZoom/zoom);if(Math.abs(diff)>.0001){zoom*=Math.exp(diff*(reduced.matches?1:Math.min(1,dt*.014)));dirty=true}if(dirty||mode==='idle'||(selected>=0&&t-routeStart<5000))draw(t)}
+  frame=requestAnimationFrame(loop)
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else{lastActivity=performance.now();lastFrame=0;if(!frame)frame=requestAnimationFrame(loop)}});window.addEventListener('resize',resize);resize();sync();setMode('home');frame=requestAnimationFrame(loop);
 })();
 
 </script>
