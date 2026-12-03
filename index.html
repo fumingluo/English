@@ -689,6 +689,15 @@ body.lu-open #luInfo:not([hidden]){width:min(calc(100% - 28px),520px);bottom:cal
 #luInfo .lu-audio{float:none;font-size:12px;padding:5px 9px}
 #luInfo .lu-token{font-size:18px}
 #luWordTip{position:fixed;z-index:2147483640;pointer-events:none;max-width:min(260px,85vw);padding:8px 12px;border-radius:12px;background:var(--paper);color:var(--ink);border:1px solid var(--study-rim);box-shadow:0 5px 20px #0002;font-size:13px;line-height:1.4;text-align:center}
+#luInfo .lu-sentence .lu-audio{float:right;margin:2px 0 2px 8px;min-width:30px;min-height:30px}
+#luInfo .lu-token{padding:2px 1px;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+#luInfo .lu-token[data-rating="unknown"]{color:var(--ink);text-decoration:none}
+#luInfo .lu-token[data-rating="familiar"]{color:#3977b8;text-decoration:none}
+#luInfo .lu-token[data-rating="known"]{color:#43834d;text-decoration:none}
+#luInfo .lu-token[data-rating="fluent"]{color:#9a783c;text-decoration:none}
+:root[data-theme="dark"] #luInfo .lu-token[data-rating="familiar"]{color:#89baff}
+:root[data-theme="dark"] #luInfo .lu-token[data-rating="known"]{color:#8cce9a}
+:root[data-theme="dark"] #luInfo .lu-token[data-rating="fluent"]{color:#e5c17b}
 </style>
 </head>
 <body>
@@ -5723,12 +5732,28 @@ render();
  }
  function rateButtons(key,container){const row=document.createElement('div');row.className='lu-rate';for(const [value,label] of [['unknown','陌生'],['familiar','熟悉'],['known','认识'],['fluent','熟练']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('aria-pressed',String((state.bible.readerWordLevels||{})[key]===value));b.onclick=()=>rateGraph(key,value);row.append(b)}container.append(row)}
  function updateInfo(){
-  const n=nodes[selected],route=routes[n.routes[routeIndex]],routeKey=route?.sentence||n.key,previous=activeRoute===routeKey?activeWord:null;activeRoute=routeKey;hideTip();info.replaceChildren();const title=document.createElement('div'),handle=document.createElement('button'),audio=document.createElement('button'),sentence=document.createElement('div'),detail=document.createElement('div'),translation=document.createElement('small'),meta=document.createElement('small');title.className='lu-sheet-head';handle.type='button';handle.className='lu-sheet-handle';handle.setAttribute('aria-label','展开或收起词汇详情');audio.type='button';audio.className='lu-audio';audio.textContent='▷ 整句发音';audio.onclick=()=>say(route?.sentence||n.word);title.append(handle,audio);info.append(title,sentence,translation,meta,detail);sentence.className='lu-sentence';detail.className='lu-word-detail';detail.hidden=true;
-  function collapse(){detail.hidden=true;activeWord=null;hideTip();fitActive=true;dirty=true;handle.setAttribute('aria-expanded','false')}
-  function selectWord(word,key){activeWord={word,key};detail.hidden=false;detail.replaceChildren();const heading=document.createElement('strong'),meaning=document.createElement('small');heading.textContent=word;meaning.textContent=readerOfflineMeaning(key);detail.append(heading,meaning);rateButtons(key,detail);const add=document.createElement('button');add.type='button';add.textContent='＋ 加入学习';add.onclick=()=>queueGrowth({key,word,meaning:meaning.textContent==='本地词库暂未收录'?'':meaning.textContent,example:route},add);detail.append(add);handle.setAttribute('aria-expanded','true');fitActive=true;dirty=true}
-  handle.onclick=()=>detail.hidden?selectWord(n.word,n.key):collapse();let startY=null;handle.onpointerdown=e=>{startY=e.clientY;handle.setPointerCapture(e.pointerId)};handle.onpointerup=e=>{if(startY!==null&&Math.abs(e.clientY-startY)>20){if(e.clientY>startY)collapse();else selectWord(n.word,n.key);handle.onclick=null;setTimeout(()=>handle.onclick=()=>detail.hidden?selectWord(n.word,n.key):collapse(),300)}startY=null};
-  const raw=route?.sentence||n.word;for(const part of raw.split(/([a-zA-Z]+(?:['’][a-zA-Z]+)?(?:-[a-zA-Z]+)*)/g)){if(!part)continue;if(!tokens(part).length){sentence.append(document.createTextNode(part));continue}const key=tokens(part).join(' '),btn=document.createElement('button');btn.type='button';btn.className='lu-token';btn.textContent=part;btn.dataset.known=String(!!nodes[lookup.get(key)]?.known);btn.onpointerenter=e=>{if(e.pointerType==='mouse')wordTip(btn,key)};btn.onpointerleave=()=>hideTip();btn.onfocus=()=>wordTip(btn,key);btn.onblur=()=>hideTip();btn.onclick=()=>{say(part);selectWord(part,key);sentence.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));requestAnimationFrame(()=>{if(btn.isConnected)wordTip(btn,key,true)})};sentence.append(btn)}
-  translation.textContent=route?.meaning||n.meaning||'';meta.textContent=route?(route.missing.length?'待补充 '+route.missing.join(' · '):'词汇已覆盖')+' ｜ '+(routeIndex+1)+' / '+n.routes.length:'暂无相关例句';if(previous)selectWord(previous.word,previous.key);else collapse();info.hidden=false;fitActive=true;dirty=true;
+  const n=nodes[selected],route=routes[n.routes[routeIndex]];hideTip();info.replaceChildren();
+  const audio=document.createElement('button'),sentence=document.createElement('div'),translation=document.createElement('small');
+  audio.type='button';audio.className='lu-audio';audio.textContent='▷';audio.title='整句发音';audio.setAttribute('aria-label','整句发音');audio.onclick=()=>say(route?.sentence||n.word);
+  sentence.className='lu-sentence';sentence.append(audio);info.append(sentence,translation);
+  const levels=['unknown','familiar','known','fluent'],labels=['陌生','熟悉','认识','熟练'];
+  const raw=route?.sentence||n.word;
+  for(const part of raw.split(/([a-zA-Z]+(?:['’][a-zA-Z]+)?(?:-[a-zA-Z]+)*)/g)){
+   if(!part)continue;if(!tokens(part).length){sentence.append(document.createTextNode(part));continue}
+   const key=tokens(part).join(' '),btn=document.createElement('button');btn.type='button';btn.className='lu-token';btn.textContent=part;
+   const current=()=>state.bible.readerWordLevels?.[key]||(nodes[lookup.get(key)]?.known?'known':'unknown');
+   btn.dataset.rating=current();btn.dataset.known=String(current()!=='unknown');btn.title='右键切换熟练度';
+   btn.onpointerenter=e=>{if(e.pointerType==='mouse')wordTip(btn,key)};btn.onpointerleave=()=>hideTip();btn.onfocus=()=>wordTip(btn,key);btn.onblur=()=>hideTip();
+   let touch=false,long=false,timer=0,x=0,y=0;
+   function cycle(){const next=levels[(levels.indexOf(current())+1)%levels.length];rateGraph(key,next);showToast(part+' · '+labels[levels.indexOf(next)])}
+   btn.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();if(!touch)cycle()};
+   btn.onpointerdown=e=>{touch=e.pointerType==='touch'||e.pointerType==='pen';long=false;if(touch){x=e.clientX;y=e.clientY;timer=setTimeout(()=>{long=true;cycle()},550)}};
+   btn.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)clearTimeout(timer)};
+   btn.onpointerup=btn.onpointercancel=()=>clearTimeout(timer);
+   btn.onclick=()=>{if(long)return;say(part);wordTip(btn,key,true)};
+   sentence.append(btn);
+  }
+  translation.textContent=route?.meaning||n.meaning||'';info.hidden=false;fitActive=true;dirty=true;
  }
  function show(id,advance){selected=id;hover=-1;routeStart=performance.now();if(id<0||!nodes[id]){info.hidden=true;hideTip();activeWord=null;activeRoute=null;fitActive=false;dirty=true;return}activeWord=null;activeRoute=null;let n=nodes[id];routeIndex=advance&&n.routes.length?(routeIndex+1)%n.routes.length:0;updateInfo()}
  function pick(e){let best=-1,d=22*22;for(let i=0;i<projected.length;i++){if(!nodes[i].known&&!(selected>=0&&routes[nodes[selected].routes[routeIndex]]?.ids.includes(i)))continue;let p=projected[i],v=(p.x-e.clientX)**2+(p.y-e.clientY)**2;if(v<d){d=v;best=i}}return best}
