@@ -616,17 +616,23 @@ body:has(.rating-dock){padding-bottom:calc(176px + env(safe-area-inset-bottom))}
 #languageUniverse{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .7s ease;background:radial-gradient(ellipse at 50% 45%,rgba(114,172,132,.12),transparent 75%)}
 body.lu-home #languageUniverse,body.lu-open #languageUniverse{opacity:1}
 #languageUniverse canvas{width:100%;height:100%;display:block}
-body.lu-home .shell{position:relative;z-index:1}
-body.lu-home .shell:has(.study-dock) .minimal-word-card{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}
-body.lu-home #luEntry{display:block}
+body.lu-home .shell{position:relative;z-index:1;pointer-events:none}
+body.lu-home .shell :is(button,input,select,textarea,a,summary,.card,.stat,.study-dock,.study-progress-glass,.review-hub-tile,.reader-article,[data-action]){pointer-events:auto}
+body.lu-home #languageUniverse{pointer-events:auto;cursor:zoom-in}
+body.lu-home #languageUniverse canvas{cursor:zoom-in}
+body.lu-home .shell:has(.study-dock) .minimal-word-card{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:rgba(246,250,243,.76)!important}
+body.lu-home #luEntry{display:none}
+:root[data-theme="dark"] body.lu-home .shell:has(.study-dock) .minimal-word-card:not(.drag-right):not(.drag-left):not(.drag-up):not(.drag-down){background-color:rgba(32,49,38,.78)!important}
+body.lu-home .shell:has(.study-dock) .minimal-word-card{background-image:linear-gradient(145deg,var(--study-shine),transparent 48%,var(--study-depth))}
+body.lu-home .shell:has(.study-dock) .minimal-word-card:is(.drag-right,.drag-left,.drag-up,.drag-down){background-color:var(--swipe-fill)!important}
 #luEntry{display:none;position:fixed;right:12px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:5;border:1px solid var(--study-rim);border-radius:50%;width:44px;height:44px;background:var(--study-glass);color:var(--green2);backdrop-filter:blur(12px);font-size:21px}
-body.lu-open #languageUniverse{z-index:1000;pointer-events:auto;background:radial-gradient(ellipse at 50% 45%,#36594e,#203c37 55%,#112622);touch-action:none}
+body.lu-open #languageUniverse{z-index:2147483000;pointer-events:auto;background:radial-gradient(ellipse at 50% 45%,#36594e,#203c37 55%,#112622);touch-action:none}
 body.lu-open #languageUniverse canvas{touch-action:none;cursor:grab}
 #luClose,#luInfo,#luIdleWord{display:none;position:absolute;color:#eaf9ec}
 body.lu-open #luClose{display:block;top:calc(14px + env(safe-area-inset-top));right:16px;border:1px solid #ffffff40;border-radius:24px;background:#ffffff15;padding:12px 16px;font:inherit}
 body.lu-open #luInfo:not([hidden]){display:block;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90%,580px);padding:16px;border:1px solid #ffffff30;border-radius:20px;background:#18372ed9;backdrop-filter:blur(16px);pointer-events:none;text-align:center}
 #luInfo strong{display:block;font-size:20px}#luInfo small{display:block;margin-top:6px;color:#b9dac5}
-body.lu-idle #luIdleWord{display:block;left:8%;right:8%;top:48%;text-align:center;font-size:clamp(32px,7vw,76px);font-weight:600;pointer-events:none;will-change:transform,opacity;text-shadow:0 0 24px #183b2a}
+body.lu-idle #luIdleWord{display:none}
 body.lu-idle #luClose{opacity:.45}body.lu-idle #luInfo{display:none!important}
 @media(prefers-reduced-motion:reduce){#languageUniverse{transition:none}}
 </style>
@@ -5577,11 +5583,11 @@ render();
  if(!ctx)return;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),pointers=new Map(),normalize=v=>String(v||'').toLowerCase().replace(/’/g,"'").trim(),tokens=v=>normalize(v).match(/[a-z]+(?:'[a-z]+)?(?:-[a-z]+)*/g)||[];
  let nodes=[],edges=[],routes=[],projected=[],lookup=new Map(),signature='',mode='home',selected=-1,routeIndex=0,hover=-1,lastActivity=performance.now(),lastFrame=0,lastSync=0,angleX=.19,angleY=.28,zoom=1,targetZoom=1,panX=0,panY=0,width=1,height=1,ratio=1,drag=null,pinch=null,frame=0,dirty=true,idleIndex=-1,previousView='',idleStart=0,routeStart=0;
- const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ let lastDataKey='',syncPending=false,lastGesture=0;const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  function hash(str){let h=2166136261;for(let i=0;i<str.length;i++)h=Math.imul(h^str.charCodeAt(i),16777619);return h>>>0}
  function position(key){let h=hash(key),a=(h/4294967296)*Math.PI*2,z=hash(key+'z')/4294967296*2-1,r=Math.cbrt(hash(key+'r')/4294967296),k=Math.sqrt(1-z*z);return {x:Math.cos(a)*k*r,y:Math.sin(a)*k*r,z:z*r}}
  function sync(){
-  const learned=new Set(state.stats.unique||[]),words=allWords().filter(w=>!w.bibleCard&&(state.cards[w.id]?.seen||learned.has(w.id))&&tokens(w.word).length);
+  const learned=new Set(state.stats.unique||[]);const cheap=JSON.stringify([Array.from(learned),Object.keys(state.cards).filter(k=>state.cards[k]?.seen),state.custom,state.cardManagement]);if(cheap===lastDataKey)return;lastDataKey=cheap;const words=allWords().filter(w=>!w.bibleCard&&(state.cards[w.id]?.seen||learned.has(w.id))&&tokens(w.word).length);
   const next=words.map(w=>w.id+':'+w.word+':'+w.en+':'+(state.cards[w.id]?.rating||'')+':'+(state.cards[w.id]?.stability||'')).join('|');
   if(next===signature)return;signature=next;nodes=[];edges=[];routes=[];lookup=new Map();selected=hover=-1;info.hidden=true;
   for(const w of words){let key=tokens(w.word).join(' ');if(!key||lookup.has(key))continue;const card=state.cards[w.id]||{};lookup.set(key,nodes.length);nodes.push({...position(key),key,word:w.word,meaning:w.meaning||'',brightness:clamp(.42+Math.log1p(Number(card.stability)||0)*.12,.42,1),routes:[]});}
@@ -5607,15 +5613,24 @@ render();
    let ids=route?route.ids:[focus],elapsed=reduced.matches?99999:t-routeStart;ctx.strokeStyle='#d6ffda';ctx.lineWidth=1.5;ctx.beginPath();if(route)for(let i=1;i<ids.length;i++){let a=projected[ids[i-1]],b=projected[ids[i]],f=clamp((elapsed-(i-1)*110)/240,0,1);if(f>0)line(a,{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f})}ctx.stroke();
    let boxes=[];for(let j=0;j<ids.length;j++){if(route&&elapsed<j*100)continue;let id=ids[j],p=projected[id];if(!visible(p)||ids.indexOf(id)!==j)continue;ctx.beginPath();ctx.arc(p.x,p.y,4.5,0,6.283);ctx.fillStyle='#effff0';ctx.fill();let label=nodes[id].word;ctx.font='600 13px system-ui';let tw=Math.min(width-12,ctx.measureText(label).width+14),best=null,score=Infinity;for(let k=0;k<12;k++){let a=k*2.4,rad=22+Math.floor(k/4)*25,x=clamp(p.x+Math.cos(a)*rad-tw/2,6,width-tw-6),y=clamp(p.y+Math.sin(a)*rad-11,65,height-105),v=boxes.reduce((sum,b)=>sum+Math.max(0,Math.min(x+tw,b.x+b.w)-Math.max(x,b.x))*Math.max(0,Math.min(y+23,b.y+23)-Math.max(y,b.y)),0)+rad*.03;if(v<score){score=v;best={x,y,w:tw}}}boxes.push(best);ctx.beginPath();line(p,{x:best.x+tw/2,y:best.y+11});ctx.strokeStyle='#bde5ca';ctx.lineWidth=.6;ctx.stroke();ctx.fillStyle='#e5f5e7';ctx.fillRect(best.x,best.y,tw,23);ctx.fillStyle='#234334';ctx.fillText(label,best.x+7,best.y+16,tw-14)}
   }
-  if(mode==='idle'&&nodes.length){let cycle=(t-idleStart)/4800,index=Math.floor(cycle)%nodes.length,f=cycle-Math.floor(cycle);if(index!==idleIndex){idleIndex=index;idleWord.textContent=nodes[(index*17)%nodes.length].word}let a=reduced.matches?1:Math.pow(Math.sin(Math.PI*f),1.4);idleWord.style.opacity=String(a);idleWord.style.transform='scale('+(reduced.matches?1:.88+.24*a)+') translateY('+((.5-f)*16)+'px)'}
+  if(mode==='idle'&&nodes.length){
+   const cycle=(t-idleStart)/5700,base=Math.floor(cycle),occupied=[];
+   for(let k=0;k<Math.min(5,nodes.length);k++){
+    let offset=k*.2,c=cycle+offset,index=Math.floor(c),f=c-index,id=((index*19+k*7)%nodes.length+nodes.length)%nodes.length,p=projected[id];if(!visible(p))continue;
+    let depth=clamp((p.z+1)/2,0,1),alpha=reduced.matches?.8:Math.pow(Math.sin(Math.PI*f),1.25)*(.48+.52*depth);if(alpha<.03)continue;
+    let size=clamp(Math.min(width,height)*.052,17,42)*p.scale*(.78+.36*Math.sin(Math.PI*f)),label=nodes[id].word;ctx.font='500 '+size+'px system-ui';let tw=ctx.measureText(label).width,x=p.x,y=p.y-size*.65;
+    if(x-tw/2<5||x+tw/2>width-5||y<30||y>height-25||occupied.some(b=>Math.abs(b.x-x)<(b.w+tw)/2+8&&Math.abs(b.y-y)<size+6))continue;occupied.push({x,y,w:tw});
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle='#b9e6c8';ctx.lineWidth=.8;ctx.beginPath();line(p,{x,y:y+5});ctx.stroke();ctx.fillStyle='#d9ffe2';ctx.beginPath();ctx.arc(p.x,p.y,3.5*p.scale,0,6.283);ctx.fill();ctx.textAlign='center';ctx.textBaseline='bottom';ctx.fillStyle='#eaf9ec';ctx.fillText(label,x,y);ctx.restore();
+   }
+  }
   dirty=false;
  }
  function show(id,advance){selected=id;hover=-1;routeStart=performance.now();if(id<0||!nodes[id]){info.hidden=true;dirty=true;return}let n=nodes[id];routeIndex=advance&&n.routes.length?(routeIndex+1)%n.routes.length:0;let route=routes[n.routes[routeIndex]],children=info.children;children[0].textContent=route?route.sentence:n.word;children[1].textContent=route?(route.meaning||'词汇覆盖表达 · 尚未验证口语能力'):n.meaning;children[2].textContent=route?'表达路径 '+(routeIndex+1)+' / '+n.routes.length+' · 再次点击切换':'尚无全部词汇已学习的例句';info.hidden=false;dirty=true}
  function pick(e){let best=-1,d=22*22;for(let i=0;i<projected.length;i++){let p=projected[i],v=(p.x-e.clientX)**2+(p.y-e.clientY)**2;if(v<d){d=v;best=i}}return best}
  function setMode(next){mode=next;document.body.classList.toggle('lu-open',next!=='home');document.body.classList.toggle('lu-idle',next==='idle');document.body.classList.toggle('lu-home',state.view==='learn'&&next==='home');entry.hidden=next!=='home';layer.setAttribute('aria-hidden',next==='home'?'true':'false');close.tabIndex=next==='home'?-1:0;show(-1,false);pointers.clear();drag=pinch=null;lastActivity=performance.now();if(next==='idle'){idleStart=lastActivity;idleIndex=-1;idleWord.textContent='';targetZoom=1;panX=panY=0}else if(next==='home'){targetZoom=zoom=1;panX=panY=0}dirty=true}
- function activity(e){lastActivity=performance.now();if(mode==='idle'){if(e.type==='pointerdown'||e.type==='keydown'||e.type==='wheel'||e.type==='touchstart'){e.preventDefault();e.stopImmediatePropagation();setMode('home')}else if(e.type==='pointermove'&&e.pointerType==='mouse'){setMode('home')}}}
+ function activity(e){lastActivity=performance.now();if(e.type==='pointerdown'||e.type==='keydown'||e.type==='touchstart')lastGesture=lastActivity;if(mode==='idle'){if(e.type==='pointerdown'||e.type==='keydown'||e.type==='wheel'||e.type==='touchstart'){e.preventDefault();e.stopImmediatePropagation();setMode('home')}else if(e.type==='pointermove'&&e.pointerType==='mouse'){setMode('home')}}}
  for(const type of ['pointerdown','pointermove','keydown','wheel','touchstart','scroll'])document.addEventListener(type,activity,{capture:true,passive:false});
- entry.addEventListener('click',()=>setMode('explore'));close.addEventListener('click',()=>setMode('home'));
+ entry.addEventListener('click',()=>setMode('explore'));canvas.addEventListener('click',()=>{if(mode==='home'&&state.view==='learn')setMode('explore')});close.addEventListener('click',()=>setMode('home'));
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode!=='home'){e.preventDefault();setMode('home')}});
  canvas.addEventListener('wheel',e=>{if(mode!=='explore')return;e.preventDefault();let old=targetZoom;targetZoom=clamp(old*Math.exp(-e.deltaY*(e.deltaMode===1?.035:.0015)),.12,4096);let q=targetZoom/old;panX=(panX+width/2-e.clientX)*q+e.clientX-width/2;panY=(panY+height/2-e.clientY)*q+e.clientY-height/2;dirty=true},{passive:false});
  canvas.addEventListener('pointerdown',e=>{if(mode!=='explore')return;canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1)drag={x:e.clientX,y:e.clientY,moved:false};else if(pointers.size===2){let [a,b]=pointers.values();pinch={distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};if(drag)drag.moved=true}});
@@ -5623,7 +5638,7 @@ render();
  function end(e,cancel){let wasPinch=!!pinch;pointers.delete(e.pointerId);if(!cancel&&!wasPinch&&drag&&!drag.moved&&pointers.size===0){let id=pick(e);show(id,id===selected)}if(pointers.size<2)pinch=null;if(pointers.size===1){let a=pointers.values().next().value;drag={...a,moved:true}}else drag=null}
  canvas.addEventListener('pointerup',e=>end(e,false));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('pointerleave',()=>{hover=-1;dirty=true});
  canvas.addEventListener('dblclick',()=>{targetZoom=1;panX=panY=0;dirty=true});
- function loop(t){frame=0;if(document.hidden)return;let dt=Math.min(40,t-(lastFrame||t));lastFrame=t;if(t-lastSync>1400){lastSync=t;try{sync()}catch(e){console.warn('Language universe data:',e)}if(previousView!==state.view){previousView=state.view;if(mode!=='home')setMode('home');else document.body.classList.toggle('lu-home',state.view==='learn')}if(mode==='home'&&state.view==='learn'&&nodes.length&&t-lastActivity>90000&&!document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[contenteditable]:focus'))setMode('idle')}
+ function loop(t){frame=0;if(document.hidden)return;let dt=Math.min(250,t-(lastFrame||t));lastFrame=t;if(t-lastSync>1400){lastSync=t;if(!syncPending&&t-lastGesture>700){syncPending=true;const job=()=>{syncPending=false;try{sync()}catch(e){console.warn('Language universe data:',e)}};if(typeof requestIdleCallback==='function')requestIdleCallback(job,{timeout:2000});else setTimeout(job,0)}if(previousView!==state.view){previousView=state.view;if(mode!=='home')setMode('home');else document.body.classList.toggle('lu-home',state.view==='learn')}if(mode==='home'&&state.view==='learn'&&nodes.length&&t-lastActivity>90000&&!document.querySelector('dialog[open],input:focus,textarea:focus,select:focus,[contenteditable]:focus'))setMode('idle')}
   if(mode!=='home'||state.view==='learn'){if(!reduced.matches&&!drag&&(mode==='idle'||mode==='home'||(mode==='explore'&&selected<0&&hover<0))){angleY+=dt*(mode==='idle'?.000095:.000045);dirty=true}let diff=Math.log(targetZoom/zoom);if(Math.abs(diff)>.0001){zoom*=Math.exp(diff*(reduced.matches?1:Math.min(1,dt*.014)));dirty=true}if(dirty||mode==='idle'||(selected>=0&&t-routeStart<5000))draw(t)}
   frame=requestAnimationFrame(loop)
  }
